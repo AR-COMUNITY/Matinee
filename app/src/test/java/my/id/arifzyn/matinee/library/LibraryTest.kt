@@ -109,7 +109,7 @@ class LibraryTest {
         rule.onNodeWithText("Sunset").assertDoesNotExist()
 
         tab("Online").performClick()
-        waitFor("Belum ada link tersimpan")
+        waitFor("Header khusus")
         tab("Video").performClick()
         waitFor("Tutorial")
 

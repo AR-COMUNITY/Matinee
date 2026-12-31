@@ -31,7 +31,7 @@ class NavigationTest {
     @Test
     fun everyTabOpensItsScreen() {
         tab(R.string.nav_online).performClick()
-        rule.onNodeWithText(text(R.string.online_empty_title)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.online_headers)).assertIsDisplayed()
 
         tab(R.string.nav_settings).performClick()
         rule.onNodeWithText(BuildConfig.VERSION_NAME, substring = true).assertIsDisplayed()

@@ -44,6 +44,7 @@ fun MatineeTextField(
     errorText: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     onKeyboardAction: KeyboardActionHandler? = null,
+    containerColor: Color = MatineeTheme.colors.surface,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = MatineeTheme.colors
@@ -78,7 +79,7 @@ fun MatineeTextField(
             decorator = { innerTextField ->
                 Row(
                     modifier = Modifier
-                        .background(colors.surface, MatineeTheme.shapes.control)
+                        .background(containerColor, MatineeTheme.shapes.control)
                         .border(
                             width = 1.dp,
                             color = if (focused) colors.textSecondary else Color.Transparent,

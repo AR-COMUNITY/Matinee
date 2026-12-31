@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavHostController
@@ -23,13 +24,17 @@ import my.id.arifzyn.matinee.library.FOLDER_ROUTE
 import my.id.arifzyn.matinee.library.FolderRoute
 import my.id.arifzyn.matinee.library.LibraryRoute
 import my.id.arifzyn.matinee.library.folderRoute
-import my.id.arifzyn.matinee.online.OnlineScreen
+import my.id.arifzyn.matinee.online.OnlineRoute
 import my.id.arifzyn.matinee.settings.SettingsRoute
 
 private const val FADE_MILLIS = 200
 
 @Composable
-fun MatineeApp(navController: NavHostController = rememberNavController()) {
+fun MatineeApp(
+    sharedLink: String? = null,
+    onSharedLinkTaken: () -> Unit = {},
+    navController: NavHostController = rememberNavController(),
+) {
     val currentEntry by navController.currentBackStackEntryAsState()
     val route = currentEntry?.destination?.route
     // Everything that is not a tab itself opens from Video.
@@ -66,9 +71,14 @@ fun MatineeApp(navController: NavHostController = rememberNavController()) {
                 )
             }
             composable(FOLDER_ROUTE) { FolderRoute(onBack = navController::popBackStack) }
-            composable(TopLevelDestination.Online.route) { OnlineScreen() }
+            composable(TopLevelDestination.Online.route) { OnlineRoute(sharedLink, onSharedLinkTaken) }
             composable(TopLevelDestination.Settings.route) { SettingsRoute() }
         }
+    }
+
+    // The Online screen takes the link once it is open.
+    LaunchedEffect(sharedLink) {
+        if (sharedLink != null) navController.navigateToTopLevel(TopLevelDestination.Online)
     }
 }
 

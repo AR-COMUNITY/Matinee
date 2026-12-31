@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -18,6 +16,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 import my.id.arifzyn.matinee.R
+import my.id.arifzyn.matinee.core.components.MatineeDialog
 import my.id.arifzyn.matinee.core.format.formatSize
 import my.id.arifzyn.matinee.core.format.formatTime
 import my.id.arifzyn.matinee.core.theme.MatineeTheme
@@ -25,11 +24,12 @@ import my.id.arifzyn.matinee.library.data.Video
 
 @Composable
 internal fun VideoDetailsDialog(video: Video, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { DialogButton(stringResource(R.string.action_close), onDismiss) },
-        title = { DialogTitle(stringResource(R.string.video_details)) },
-        text = {
+    MatineeDialog(
+        title = stringResource(R.string.video_details),
+        confirmLabel = stringResource(R.string.action_close),
+        onConfirm = onDismiss,
+        onDismiss = onDismiss,
+        content = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -52,20 +52,18 @@ internal fun VideoDetailsDialog(video: Video, onDismiss: () -> Unit) {
                 Detail(stringResource(R.string.video_details_date), formatDate(video.dateAddedSeconds))
             }
         },
-        shape = MatineeTheme.shapes.control,
-        containerColor = MatineeTheme.colors.surface,
-        tonalElevation = 0.dp,
     )
 }
 
 @Composable
 internal fun DeleteDialog(video: Video, onConfirm: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { DialogButton(stringResource(R.string.video_delete), onConfirm) },
-        dismissButton = { DialogButton(stringResource(R.string.action_cancel), onDismiss) },
-        title = { DialogTitle(stringResource(R.string.video_delete_title)) },
-        text = {
+    MatineeDialog(
+        title = stringResource(R.string.video_delete_title),
+        confirmLabel = stringResource(R.string.video_delete),
+        onConfirm = onConfirm,
+        dismissLabel = stringResource(R.string.action_cancel),
+        onDismiss = onDismiss,
+        content = {
             Text(
                 text = stringResource(
                     R.string.video_delete_message,
@@ -75,26 +73,7 @@ internal fun DeleteDialog(video: Video, onConfirm: () -> Unit, onDismiss: () -> 
                 color = MatineeTheme.colors.textSecondary,
             )
         },
-        shape = MatineeTheme.shapes.control,
-        containerColor = MatineeTheme.colors.surface,
-        tonalElevation = 0.dp,
     )
-}
-
-@Composable
-private fun DialogTitle(text: String) {
-    Text(
-        text = text,
-        style = MatineeTheme.typography.sectionTitle,
-        color = MatineeTheme.colors.textPrimary,
-    )
-}
-
-@Composable
-private fun DialogButton(text: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick, shape = MatineeTheme.shapes.control) {
-        Text(text = text, style = MatineeTheme.typography.button, color = MatineeTheme.colors.textPrimary)
-    }
 }
 
 @Composable

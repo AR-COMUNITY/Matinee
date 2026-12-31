@@ -136,6 +136,38 @@ class PlaybackConnectionTest {
     }
 
     @Test
+    fun aStreamThatNeedsARefererPlaysOnlyWithIt() {
+        server.requiredHeader = "Referer" to "https://contoh.id/"
+        val item = item(server.url("index.m3u8"), SourceType.Hls)
+        connection.open(item)
+        awaitState { it.error == PlaybackError.AccessRefused }
+
+        server.requests.clear()
+        val headers = mapOf("Referer" to "https://contoh.id/", "User-Agent" to "Uji/1.0", "X-Kunci" to "a b")
+        connection.open(item.copy(headers = headers))
+        awaitState { it.isPlaying }
+        assertTrue("Playlists and segments", server.requests.map { it.path }.distinct().size > 1)
+        server.requests.forEach { request ->
+            headers.forEach { (name, value) -> assertEquals(value, request.headers[name.lowercase()]) }
+        }
+    }
+
+    @Test
+    fun headersAreNotSentForTheNextItem() {
+        val first = item(server.url("index.m3u8"), SourceType.Hls)
+            .copy(headers = mapOf("Referer" to "https://contoh.id/", "X-Kunci" to "rahasia"))
+        val second = item(server.url("clip.mp4"), SourceType.Mp4)
+        connection.open(first, listOf(first, second))
+        awaitState { it.isPlaying }
+
+        connection.next()
+        awaitState { it.isPlaying && it.itemId == second.id }
+        val request = server.requests.last { it.path == "clip.mp4" }
+        assertEquals(null, request.headers["referer"])
+        assertEquals(null, request.headers["x-kunci"])
+    }
+
+    @Test
     fun stopUnloadsTheVideo() {
         val item = item(server.url("clip.mp4"), SourceType.Mp4)
         connection.open(item)

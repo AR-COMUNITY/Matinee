@@ -12,7 +12,7 @@ enum class SourceType { Local, Mp4, Hls }
 /**
  * Anything the player can open. The library and the online screen both produce this.
  *
- * [headers] are part of the model but are not sent yet: Phase 04 adds custom headers.
+ * [headers] go with every request for this item, and only for this item.
  */
 data class PlayableItem(
     val id: String,
@@ -32,30 +32,42 @@ internal fun PlayableItem.toMediaItem(): MediaItem = MediaItem.Builder()
     // Local files and MP4 links are recognized from their content. HLS has to be stated.
     .setMimeType(if (sourceType == SourceType.Hls) MimeTypes.APPLICATION_M3U8 else null)
     .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
+    // Unlike the metadata, this is not shown to other apps through the system media controls.
+    .setRequestMetadata(
+        MediaItem.RequestMetadata.Builder()
+            .setExtras(if (headers.isEmpty()) null else headers.toHeaderBundle())
+            .build(),
+    )
     .build()
+
+internal fun MediaItem.headers(): Map<String, String> = requestMetadata.extras?.toHeaders().orEmpty()
 
 fun PlayableItem.toBundle() = Bundle().apply {
     putString(KEY_ID, id)
     putString(KEY_TITLE, title)
     putString(KEY_URI, uri.toString())
     putString(KEY_SOURCE_TYPE, sourceType.name)
-    putBundle(KEY_HEADERS, Bundle().apply { headers.forEach { (name, value) -> putString(name, value) } })
+    putBundle(KEY_HEADERS, headers.toHeaderBundle())
     putLong(KEY_START_POSITION, startPositionMs)
 }
 
 fun Bundle.toPlayableItem(): PlayableItem? {
-    val headers = getBundle(KEY_HEADERS)
     return PlayableItem(
         id = getString(KEY_ID) ?: return null,
         title = getString(KEY_TITLE).orEmpty(),
         uri = getString(KEY_URI)?.toUri() ?: return null,
         sourceType = SourceType.entries.find { it.name == getString(KEY_SOURCE_TYPE) } ?: return null,
-        headers = headers?.keySet().orEmpty().mapNotNull { name ->
-            headers?.getString(name)?.let { name to it }
-        }.toMap(),
+        headers = getBundle(KEY_HEADERS)?.toHeaders().orEmpty(),
         startPositionMs = getLong(KEY_START_POSITION),
     )
 }
+
+private fun Map<String, String>.toHeaderBundle() = Bundle().also { bundle ->
+    forEach { (name, value) -> bundle.putString(name, value) }
+}
+
+private fun Bundle.toHeaders(): Map<String, String> =
+    keySet().mapNotNull { name -> getString(name)?.let { name to it } }.toMap()
 
 private const val KEY_ID = "id"
 private const val KEY_TITLE = "title"
