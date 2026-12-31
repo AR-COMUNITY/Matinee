@@ -8,7 +8,7 @@
 | 04 Online | done | 2026-12-31 | Tested on a phone by the user. Unit tests check headers against a real local HTTP server |
 | 05 Full player | done | 2026-12-31 | Tested on a phone by the user. Unit tests use a real multi-quality HLS stream and simulated codecs |
 | 06 Release | done | 2026-12-31 | Tested on a phone by the user. The user still has to create the release key |
-| 07 Download | built, phone test pending | 2026-12-31 | Build, lint, and unit tests pass. Tests download real MP4 and HLS files from a local server and play them with the server off. Not yet tested on a phone |
+| 07 Download | done | 2026-12-31 | Tested on a phone by the user. Unit tests download real MP4 and HLS files from a local server and play them with the server off |
 
 ## Decisions
 
@@ -83,7 +83,6 @@
 
 ## Known issues
 
-- Phase 07 still needs a check on a real phone: downloads in the background and with the screen off, the notification buttons, airplane mode, switching between Wi-Fi and mobile data, and a phone that restarts
 - After the phone restarts, or after Android stops the service, downloads continue when Matinee is opened. Android 15 and above allow about six hours per day in the background
 - A link that expired cannot be replaced inside a download. A new link starts a new download
 - An MP4 with DRM is only recognized when the protection is described in its first 64 KB. Otherwise it downloads and then does not play
