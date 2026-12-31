@@ -96,9 +96,13 @@
 - Holding a finger on the picture gives 2x, but not while paused and not on live streams. A drag during the hold does nothing
 - `DESIGN.md` lists three tabs in the playback panel. Timer is a fourth one, because the panel already holds what is changed during playback
 - Controls keep the same distance from both sides when the camera cutout is on one of them, so they stay centered. The panel only makes room for a cutout on an edge that it touches (1.3.1)
+- A tap on the picture acts at once and does not wait for a second one. A second tap close to the first within 300 ms counts as a double tap before any button sees it, because the first one can bring up a button under the finger. The middle fifth of the screen has no double tap, because it belongs to the play button (1.3.2)
+- The controls stay composed while hidden, so they appear without a hitch. They are not placed then, so they get no touches and TalkBack does not find them
+- The loading circle waits 300 ms, so short jumps do not flash. Brightness changes in steps of one percent, because each change lays the window out again
 
 ## Known issues
 
+- How smooth 1.3.2 feels can only be judged on a real phone, above all the picture that now slides aside for the settings panel
 - The even controls and the panel of 1.3.1 still need a check on the user's phone, in both landscape directions
 - When subtitles from the video come later, the lines right after a jump are missing for as long as they were moved. Subtitles from a file do not have this
 - When subtitles from a stream come earlier, lines that are not loaded yet appear once they are

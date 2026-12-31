@@ -14,6 +14,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import my.id.arifzyn.matinee.R
 import my.id.arifzyn.matinee.core.format.formatTime
 import my.id.arifzyn.matinee.core.playback.PlaybackState
@@ -49,7 +51,14 @@ internal fun SeekRow(
 ) {
     // Follows the finger during a drag, and the player otherwise.
     var dragPosition by remember { mutableStateOf<Float?>(null) }
-    val position = dragPosition?.toLong() ?: playback.positionMs
+    // The player needs a moment to report the new position. Until then the old one would flash up.
+    var target by remember { mutableStateOf<Long?>(null) }
+    LaunchedEffect(target, playback.positionMs) {
+        if (target == playback.positionMs) target = null
+        delay(TARGET_TIMEOUT_MS)
+        target = null
+    }
+    val position = dragPosition?.toLong() ?: target ?: playback.positionMs
 
     Row(
         modifier = modifier.fillMaxWidth().heightIn(min = Dimens.TouchTarget),
@@ -68,7 +77,10 @@ internal fun SeekRow(
                     onSeekingChange(true)
                 },
                 onDragEnd = {
-                    dragPosition?.let { onSeek(it.toLong()) }
+                    dragPosition?.toLong()?.let {
+                        target = it
+                        onSeek(it)
+                    }
                     dragPosition = null
                     onSeekingChange(false)
                 },
@@ -144,3 +156,5 @@ private fun TimeText(text: String) {
         maxLines = 1,
     )
 }
+
+private const val TARGET_TIMEOUT_MS = 300L

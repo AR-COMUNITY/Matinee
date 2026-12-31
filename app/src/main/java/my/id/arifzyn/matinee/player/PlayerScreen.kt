@@ -3,9 +3,8 @@ package my.id.arifzyn.matinee.player
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -18,14 +17,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -45,14 +44,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.AccessibilityManager
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -140,11 +141,16 @@ fun PlayerScreen(
         }
 
         // The picture moves next to the panel, so changes can be seen right away.
+        val covered = animateDpAsState(if (showPanel) panelSize else 0.dp, tween(PANEL_MILLIS), label = "picture")
         Box(
-            Modifier.fillMaxSize().padding(
-                end = if (showPanel && landscape) panelSize else 0.dp,
-                bottom = if (showPanel && !landscape) panelSize else 0.dp,
-            ),
+            Modifier.fillMaxSize().layout { measurable, constraints ->
+                // Read here, so the slide only repeats the layout.
+                val taken = if (inPictureInPicture) 0 else covered.value.roundToPx()
+                val width = constraints.maxWidth - if (landscape) taken else 0
+                val height = constraints.maxHeight - if (landscape) 0 else taken
+                val placeable = measurable.measure(Constraints.fixed(width.coerceAtLeast(0), height.coerceAtLeast(0)))
+                layout(constraints.maxWidth, constraints.maxHeight) { placeable.placeRelative(0, 0) }
+            },
         ) {
             video(PictureLayout(fitMode, if (showControls) ControlsHeight else 0.dp))
         }
@@ -237,47 +243,46 @@ private fun ControlsOverlay(
     val toggleLabel = stringResource(
         if (visible) R.string.player_hide_controls else R.string.player_show_controls,
     )
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .playerGestures(gestures)
-            .semantics {
-                onClick(toggleLabel) {
-                    onVisibleChange(!visible)
-                    true
-                }
-            },
-    )
-    AnimatedVisibility(
-        visible = visible && gestures.feedback == null,
-        enter = fadeIn(ControlsFade),
-        exit = fadeOut(ControlsFade),
-    ) {
-        fun counted(action: () -> Unit): () -> Unit = {
-            interactions++
-            action()
-        }
-        PlayerControls(
-            title = uiState.title,
-            playback = playback,
-            fitMode = fitMode,
-            levels = levels,
-            canUsePictureInPicture = canUsePictureInPicture,
-            actions = actions.copy(
-                onTogglePlay = counted(actions.onTogglePlay),
-                onPrevious = counted(actions.onPrevious),
-                onNext = counted(actions.onNext),
-                onSkipBack = counted(actions.onSkipBack),
-                onSkipForward = counted(actions.onSkipForward),
-            ),
-            controls = ControlActions(
-                onNextFitMode = counted { onFitModeChange(fitMode.next()) },
-                onLock = onLock,
-                onOpenPanel = onOpenPanel,
-                onSeekingChange = { busy = it },
-                onMenuChange = { busy = it },
-            ),
+    val lastTap = remember { LastTap() }
+    Box(Modifier.fillMaxSize().doubleTaps(lastTap, gestures)) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .playerGestures(gestures, lastTap)
+                .semantics {
+                    onClick(toggleLabel) {
+                        onVisibleChange(!visible)
+                        true
+                    }
+                },
         )
+        FadingControls(visible = visible && gestures.feedback == null) {
+            fun counted(action: () -> Unit): () -> Unit = {
+                interactions++
+                action()
+            }
+            PlayerControls(
+                title = uiState.title,
+                playback = playback,
+                fitMode = fitMode,
+                levels = levels,
+                canUsePictureInPicture = canUsePictureInPicture,
+                actions = actions.copy(
+                    onTogglePlay = counted(actions.onTogglePlay),
+                    onPrevious = counted(actions.onPrevious),
+                    onNext = counted(actions.onNext),
+                    onSkipBack = counted(actions.onSkipBack),
+                    onSkipForward = counted(actions.onSkipForward),
+                ),
+                controls = ControlActions(
+                    onNextFitMode = counted { onFitModeChange(fitMode.next()) },
+                    onLock = onLock,
+                    onOpenPanel = onOpenPanel,
+                    onSeekingChange = { busy = it },
+                    onMenuChange = { busy = it },
+                ),
+            )
+        }
     }
     gestures.feedback?.let { GestureFeedbackOverlay(it, levels) }
     if (gestures.feedback == null || gestures.feedback == GestureFeedback.Fast) LoadingIndicator(playback)
@@ -333,7 +338,14 @@ private fun BoxScope.SettingsPanel(
 
 @Composable
 private fun LoadingIndicator(playback: PlaybackState) {
-    if (playback.status != PlaybackStatus.Loading) return
+    // Most jumps load faster than this, and a flashing circle would only disturb.
+    var late by remember { mutableStateOf(false) }
+    val loading = playback.status == PlaybackStatus.Loading
+    LaunchedEffect(loading) {
+        if (loading) delay(LOADING_DELAY_MS)
+        late = loading
+    }
+    if (!loading || !late) return
     val description = stringResource(R.string.player_loading)
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(
@@ -355,6 +367,7 @@ internal fun AccessibilityManager?.hideDelay(): Long = this?.calculateRecommende
 private const val HIDE_DELAY_MS = 3_000L
 private const val LEVEL_INTERVAL_MS = 500L
 private const val PANEL_MILLIS = 220
+private const val LOADING_DELAY_MS = 300L
 private val PanelWidth = 360.dp
 
 /** The seek bar and the row below it. */

@@ -48,6 +48,8 @@ internal class GestureState : PlayerGestureListener {
     override fun onTap() = tapAction()
 
     override fun onDoubleTap(right: Boolean) {
+        // Takes back what the first tap did to the controls.
+        tapAction()
         if (right) actions.onSkipForward() else actions.onSkipBack()
         feedback = GestureFeedback.Skip(forward = right)
         skips++

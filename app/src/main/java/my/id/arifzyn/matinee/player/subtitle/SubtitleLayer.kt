@@ -3,6 +3,8 @@ package my.id.arifzyn.matinee.player.subtitle
 import android.graphics.Color
 import android.util.TypedValue
 import androidx.annotation.OptIn
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -56,12 +59,14 @@ internal fun SubtitleLayer(
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val pictureHeight = aspectRatio?.let { minOf(maxHeight, maxWidth / it) } ?: maxHeight
         val free = (maxHeight - pictureHeight) / 2
+        // Moves out of the way together with the controls.
+        val raised = animateDpAsState((coveredHeight - free).coerceAtLeast(0.dp), tween(RAISE_MILLIS), label = "subtitles")
         CueView(
             cues = remember(cues) { cues.withFreePlace() },
             settings = settings,
             small = small,
             modifier = Modifier
-                .offset(y = -(coveredHeight - free).coerceAtLeast(0.dp))
+                .offset { IntOffset(0, -raised.value.roundToPx()) }
                 .then(if (aspectRatio == null) Modifier.fillMaxSize() else Modifier.aspectRatio(aspectRatio)),
         )
     }
@@ -139,5 +144,6 @@ private fun CueView(cues: List<Cue>, settings: PlayerSettings, small: Boolean, m
     )
 }
 
+private const val RAISE_MILLIS = 200
 private const val POLL_INTERVAL_MS = 100L
 private const val TEXT_SIZE_SP = 18f

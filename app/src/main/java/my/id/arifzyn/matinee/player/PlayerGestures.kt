@@ -28,7 +28,7 @@ internal interface PlayerGestureListener {
 
     fun onTap()
 
-    /** A double tap on the left or the right half. */
+    /** A double tap on the left or the right side. [onTap] was already called for the first tap. */
     fun onDoubleTap(right: Boolean)
 
     /** A finger stays in place. False when that does nothing right now. */
@@ -49,9 +49,9 @@ internal interface PlayerGestureListener {
     fun onDragEnd(kind: DragKind, completed: Boolean)
 }
 
-/** Taps and drags on the picture. Drags that start at the screen edges belong to the system. */
+/** Taps, holds, and drags on the picture. Drags that start at the screen edges belong to the system. */
 @Composable
-internal fun Modifier.playerGestures(listener: PlayerGestureListener): Modifier {
+internal fun Modifier.playerGestures(listener: PlayerGestureListener, lastTap: LastTap): Modifier {
     val current by rememberUpdatedState(listener)
     val edges by rememberUpdatedState(systemEdges())
     return this
@@ -65,8 +65,11 @@ internal fun Modifier.playerGestures(listener: PlayerGestureListener): Modifier 
                     }
                 },
                 onLongPress = { if (!current.onHoldStart()) current.onTap() },
-                onTap = { current.onTap() },
-                onDoubleTap = { if (current.canSeek) current.onDoubleTap(right = it.x > size.width / 2) },
+                // Waiting for a second tap here would delay every first one. See [doubleTaps].
+                onTap = {
+                    lastTap.onPictureTap(it)
+                    current.onTap()
+                },
             )
         }
         .pointerInput(Unit) {

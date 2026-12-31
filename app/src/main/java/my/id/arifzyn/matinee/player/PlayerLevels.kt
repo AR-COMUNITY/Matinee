@@ -37,14 +37,18 @@ class SystemPlayerLevels(private val activity: Activity) : PlayerLevels {
 
     override fun changeBrightness(value: Float) {
         brightness = value.coerceIn(0f, 1f)
-        activity.window.attributes = activity.window.attributes.apply {
+        // Every change lays the window out again, which is too slow for each move of a finger.
+        val shown = ((brightness * BRIGHTNESS_STEPS).roundToInt() / BRIGHTNESS_STEPS.toFloat())
             // At zero some phones switch the screen off.
-            screenBrightness = brightness.coerceAtLeast(MIN_BRIGHTNESS)
-        }
+            .coerceAtLeast(MIN_BRIGHTNESS)
+        if (shown == activity.window.attributes.screenBrightness) return
+        activity.window.attributes = activity.window.attributes.apply { screenBrightness = shown }
     }
 
     override fun changeVolume(value: Float) {
         volume = value.coerceIn(0f, 1f)
+        // The phone only knows a few steps, and asking it takes time.
+        if (audio.getStreamVolume(AudioManager.STREAM_MUSIC) == step(volume)) return
         try {
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, step(volume), 0)
         } catch (_: SecurityException) {
@@ -74,6 +78,7 @@ class SystemPlayerLevels(private val activity: Activity) : PlayerLevels {
 
     private companion object {
         const val MIN_BRIGHTNESS = 0.01f
+        const val BRIGHTNESS_STEPS = 100
         const val SYSTEM_MAX = 255
     }
 }

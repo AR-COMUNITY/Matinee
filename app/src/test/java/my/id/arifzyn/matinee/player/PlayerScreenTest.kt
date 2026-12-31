@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -279,6 +280,67 @@ class PlayerScreenTest {
     }
 
     @Test
+    fun aTapActsAtOnce() {
+        show()
+        rule.mainClock.advanceTimeBy(4_000)
+        rule.onNodeWithContentDescription("Jeda").assertDoesNotExist()
+        rule.onRoot().performTouchInput { click(Offset(width * 0.2f, height * 0.3f)) }
+        // Less than the time in which a second tap could follow.
+        rule.mainClock.advanceTimeBy(100)
+        rule.onNodeWithContentDescription("Jeda").assertIsDisplayed()
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onRoot().performTouchInput { click(Offset(width * 0.2f, height * 0.3f)) }
+        rule.mainClock.advanceTimeBy(300)
+        rule.onNodeWithContentDescription("Jeda").assertDoesNotExist()
+    }
+
+    @Test
+    fun aDoubleTapNeverPressesAButtonThatJustAppeared() {
+        playback = playback.copy(hasPrevious = true, hasNext = true)
+        show()
+        val previous = rule.onNodeWithContentDescription("Video sebelumnya").getBoundsInRoot()
+        rule.mainClock.advanceTimeBy(4_000)
+        val at = with(rule.density) {
+            Offset((previous.left + previous.right).toPx() / 2, (previous.top + previous.bottom).toPx() / 2)
+        }
+        rule.onRoot().performTouchInput { click(at) }
+        rule.mainClock.advanceTimeBy(100)
+        rule.onRoot().performTouchInput { click(at) }
+        rule.mainClock.advanceTimeBy(100)
+        assertEquals(listOf("back"), calls)
+        // The controls were hidden before, and are again.
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onNodeWithContentDescription("Jeda").assertDoesNotExist()
+
+        // Two slow taps are a tap and a press of the button.
+        rule.onRoot().performTouchInput { click(at) }
+        rule.mainClock.advanceTimeBy(600)
+        rule.onRoot().performTouchInput { click(at) }
+        rule.mainClock.advanceTimeBy(100)
+        assertEquals(listOf("back", "previous"), calls)
+    }
+
+    @Test
+    fun aTapThatTurnsIntoADragIsNoDoubleTap() {
+        showPaused()
+        rule.onRoot().performTouchInput { click(Offset(width * 0.25f, height * 0.7f)) }
+        rule.onRoot().performTouchInput { swipe(Offset(width * 0.25f, height * 0.7f), Offset(width * 0.25f, height * 0.4f)) }
+        assertEquals(emptyList<String>(), calls)
+        assertTrue("Brighter", levels.brightness > 0.7f)
+    }
+
+    @Test
+    fun theSeekBarStaysWhereItWasReleased() {
+        showPaused()
+        rule.onNodeWithContentDescription("Posisi video").performTouchInput { click(center) }
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithContentDescription("Posisi video").performTouchInput { click(Offset(width * 0.9f, height / 2f)) }
+        rule.mainClock.advanceTimeByFrame()
+        // The player still reports the old position.
+        rule.onNodeWithText("12:48").assertDoesNotExist()
+    }
+
+    @Test
     fun lockIgnoresGesturesUntilUnlocked() {
         showPaused()
         rule.onNodeWithText("Kunci layar").performClick()
@@ -375,6 +437,7 @@ class PlayerScreenTest {
                 actions = PlayerActions(
                     onRetry = { retries++ },
                     onSkipBack = { calls += "back" },
+                    onPrevious = { calls += "previous" },
                     onSkipForward = { calls += "forward" },
                     onSeek = { calls += "seek $it" },
                     onStartOver = { calls += "start over" },
