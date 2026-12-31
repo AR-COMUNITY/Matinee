@@ -1,9 +1,7 @@
 package my.id.arifzyn.matinee.settings
 
 import android.Manifest.permission.POST_NOTIFICATIONS
-import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -23,10 +21,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import my.id.arifzyn.matinee.R
+import my.id.arifzyn.matinee.core.app.needsNotificationPermission
 import my.id.arifzyn.matinee.core.components.LinkRow
 import my.id.arifzyn.matinee.core.components.PercentRow
 import my.id.arifzyn.matinee.core.components.ScreenTitle
@@ -157,7 +155,3 @@ private fun SectionTitle(text: String) {
             .semantics { heading() },
     )
 }
-
-private fun Context.needsNotificationPermission() =
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        ContextCompat.checkSelfPermission(this, POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED

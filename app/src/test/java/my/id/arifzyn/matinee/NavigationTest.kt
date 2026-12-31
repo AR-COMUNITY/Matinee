@@ -49,6 +49,8 @@ class NavigationTest {
     @Test
     fun historyOpensFromSettings() {
         tab(R.string.nav_settings).performClick()
+        // The switches appear once the stored settings were read, and move the other rows.
+        waitForText(R.string.settings_background)
         rule.onNodeWithText(text(R.string.settings_history)).performScrollTo().performClick()
         tab(R.string.nav_settings).assertIsSelected()
         rule.waitUntil(5_000) {
@@ -56,6 +58,24 @@ class NavigationTest {
         }
         pressBack()
         rule.onNodeWithText(text(R.string.settings_history)).assertExists()
+    }
+
+    @Test
+    fun downloadsOpenFromOnlineAndFromTheNotification() {
+        tab(R.string.nav_online).performClick()
+        rule.onNodeWithText(text(R.string.downloads_title)).performScrollTo().performClick()
+        waitForText(R.string.downloads_empty_title)
+        tab(R.string.nav_online).assertIsSelected()
+        pressBack()
+        tab(R.string.nav_video).performClick()
+
+        rule.activityRule.scenario.onActivity { it.onNewIntent(MainActivity.downloadsIntent(it)) }
+        waitForText(R.string.downloads_empty_title)
+        tab(R.string.nav_online).assertIsSelected()
+    }
+
+    private fun waitForText(@StringRes id: Int) = rule.waitUntil(5_000) {
+        rule.onAllNodesWithText(text(id)).fetchSemanticsNodes().isNotEmpty()
     }
 
     @Test

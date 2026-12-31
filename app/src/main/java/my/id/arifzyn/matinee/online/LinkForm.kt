@@ -64,6 +64,12 @@ internal fun LinkForm(
                 enabled = !uiState.checking,
             )
         }
+        SecondaryButton(
+            text = stringResource(R.string.download_action),
+            onClick = actions.onDownload,
+            enabled = !uiState.checking,
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

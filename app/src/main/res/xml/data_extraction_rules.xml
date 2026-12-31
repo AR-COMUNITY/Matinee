@@ -5,4 +5,11 @@
     <cloud-backup>
         <exclude domain="database" path="." />
     </cloud-backup>
+    <!-- Downloaded videos stay behind, so the list of them must too. -->
+    <device-transfer>
+        <exclude domain="database" path="exoplayer_internal.db" />
+        <exclude domain="database" path="exoplayer_internal.db-journal" />
+        <exclude domain="database" path="exoplayer_internal.db-wal" />
+        <exclude domain="database" path="exoplayer_internal.db-shm" />
+    </device-transfer>
 </data-extraction-rules>

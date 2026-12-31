@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,8 +37,10 @@ fun EmptyState(
     modifier: Modifier = Modifier,
     actionLabel: String? = null,
     onAction: () -> Unit = {},
+    /** False inside a list, which already scrolls and has no height to fill. */
+    scrolls: Boolean = true,
 ) {
-    CenteredMessage(icon = icon, title = title, message = message, modifier = modifier) {
+    CenteredMessage(icon = icon, title = title, message = message, modifier = modifier, scrolls = scrolls) {
         if (actionLabel != null) {
             Spacer(Modifier.height(24.dp))
             PrimaryButton(text = actionLabel, onClick = onAction)
@@ -83,12 +86,12 @@ private fun CenteredMessage(
     title: String,
     message: String,
     modifier: Modifier = Modifier,
+    scrolls: Boolean = true,
     action: @Composable () -> Unit = {},
 ) {
     Column(
         modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            .then(if (scrolls) Modifier.fillMaxSize().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth())
             .padding(horizontal = Dimens.ScreenPadding, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,

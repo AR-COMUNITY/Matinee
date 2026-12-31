@@ -7,8 +7,8 @@
 | 03 Local library | done | 2026-12-31 | Tested on a phone by the user. Unit tests use a fake MediaStore |
 | 04 Online | done | 2026-12-31 | Tested on a phone by the user. Unit tests check headers against a real local HTTP server |
 | 05 Full player | done | 2026-12-31 | Tested on a phone by the user. Unit tests use a real multi-quality HLS stream and simulated codecs |
-| 06 Release | built, phone test pending | 2026-12-31 | Build, lint, and unit tests pass, including the database update from version 0.5.0. The shrunk build has not run on a phone yet, and the user still has to create the release key |
-| 07 Download | later | | |
+| 06 Release | done | 2026-12-31 | Tested on a phone by the user. The user still has to create the release key |
+| 07 Download | built, phone test pending | 2026-12-31 | Build, lint, and unit tests pass. Tests download real MP4 and HLS files from a local server and play them with the server off. Not yet tested on a phone |
 
 ## Decisions
 
@@ -67,10 +67,28 @@
 - Release signing reads `keystore.properties`, which is not in git. Without it the release APK is unsigned
 - Previews live in the debug source set, so they are not part of the release
 - Font and icon licenses ship in `assets/licenses`
+- Downloads use the Media3 download service. The list, the files, and their links and headers live in Media3's own database and a private folder. Neither goes to a backup or to a new phone, because the list without the files would be wrong
+- Every download has its own cache keys, so two links to the same video never share files, and deleting one always frees all of its storage
+- The ID of a download is a hash of its link, because it appears in settings and notifications
+- The player looks for a finished download before it plays a link. So the form, a saved link, the history, and the hero all play offline, also without the headers. A download that is not finished is ignored
+- Media3 does not keep the processor awake for downloads, so the service holds a wake lock while one is running
+- Downloads run one at a time. An HLS video loads three parts at once
+- "Hanya Wi-Fi" means a connection without a data limit. A hotspot that Android counts as metered also waits
+- HLS starts with the best quality up to 1080 lines, and with Indonesian subtitles when there are any. The estimate is the bitrate from the playlist times the duration
+- A download only starts when 200 MB stay free after it
+- Codes 401, 403, 404, and 410 count as an expired link, and so does a web page in place of a file. A retry then loads the playlists again, because they can hold new links to the parts. Parts that were saved are kept
+- Plain AES-128 HLS can be downloaded, because the player opens it without a license. SAMPLE-AES and every DRM key format are refused
+- Pausing, failing, and finishing each leave their own notification, because the running one disappears with the service
+- `DESIGN.md` does not mention Unduh. It is a secondary button under Putar and Simpan, and the list opens from the Online screen. Its progress line is off-white, because the accent is kept for playback
 
 ## Known issues
 
-- Phase 06 still needs a check on a real phone: the shrunk build with the acceptance lists of Phases 02 to 05, continuing after the app was closed, the hero, favorites, and history
+- Phase 07 still needs a check on a real phone: downloads in the background and with the screen off, the notification buttons, airplane mode, switching between Wi-Fi and mobile data, and a phone that restarts
+- After the phone restarts, or after Android stops the service, downloads continue when Matinee is opened. Android 15 and above allow about six hours per day in the background
+- A link that expired cannot be replaced inside a download. A new link starts a new download
+- An MP4 with DRM is only recognized when the protection is described in its first 64 KB. Otherwise it downloads and then does not play
+- The size of an HLS video is unknown when its playlist has no bitrate
+
 - Startup and scrolling were not profiled, because there is no phone here. The libraries bring their own baseline profiles
 - The first release with the user's own key cannot be installed over the test builds, which use a debug key. The test build has to be removed first, and its data with it
 - A video opened from a file manager can only be continued from the history while Android still allows access to that file

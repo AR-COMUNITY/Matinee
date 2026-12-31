@@ -31,6 +31,7 @@ import my.id.arifzyn.matinee.core.playback.MediaServer
 import my.id.arifzyn.matinee.core.playback.PlayableItem
 import my.id.arifzyn.matinee.core.playback.SourceType
 import my.id.arifzyn.matinee.core.playback.toPlayableItem
+import my.id.arifzyn.matinee.download.VideoDownloadService
 import my.id.arifzyn.matinee.share.ShareActivity
 
 @OptIn(ExperimentalTestApi::class)
@@ -130,6 +131,27 @@ class OnlineTest {
         rule.onNodeWithText("Siaran").performClick()
         rule.waitForIdle()
         assertEquals("https://contoh.id/film/baru.m3u8", startedItem()?.uri.toString())
+    }
+
+    @Test
+    fun downloadsAfterAskingAndOpensTheList() {
+        url().performTextInput(server.url("clip.mp4"))
+        click("Unduh")
+        waitFor("Ukuran: 97 KB")
+        rule.onAllNodes(hasText("Unduh"))[1].performClick()
+        waitFor("Hanya Wi-Fi")
+        val service = generateSequence { shadowOf(app).nextStartedService }
+            .first { it.component?.className == VideoDownloadService::class.java.name }
+        assertEquals(VideoDownloadService::class.java.name, service.component?.className)
+    }
+
+    @Test
+    fun aLiveStreamCannotBeDownloaded() {
+        url().performTextInput(server.url("live.m3u8"))
+        click("Unduh")
+        waitFor("Tidak bisa diunduh")
+        rule.onNodeWithText("Tutup").performClick()
+        rule.onNodeWithText("Tidak bisa diunduh").assertDoesNotExist()
     }
 
     @Test

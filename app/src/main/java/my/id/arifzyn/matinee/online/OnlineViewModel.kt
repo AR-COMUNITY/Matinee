@@ -3,6 +3,7 @@ package my.id.arifzyn.matinee.online
 import android.database.SQLException
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.snapshotFlow
+import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -23,6 +24,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import my.id.arifzyn.matinee.core.playback.SourceType
+import my.id.arifzyn.matinee.download.data.DownloadRepository
 import my.id.arifzyn.matinee.online.data.HeadersCheck
 import my.id.arifzyn.matinee.online.data.SavedLink
 import my.id.arifzyn.matinee.online.data.SavedLinkDao
@@ -40,6 +42,7 @@ import my.id.arifzyn.matinee.online.data.typeFromPath
 class OnlineViewModel @Inject constructor(
     private val dao: SavedLinkDao,
     private val typeChecker: StreamTypeChecker,
+    private val downloads: DownloadRepository,
 ) : ViewModel() {
 
     val form = LinkFormState()
@@ -75,6 +78,8 @@ class OnlineViewModel @Inject constructor(
     fun play() = submit(Action.Play)
 
     fun save() = submit(Action.Save)
+
+    fun download() = submit(Action.Download)
 
     fun chooseType(type: SourceType) {
         val url = validUrl() ?: return
@@ -154,6 +159,10 @@ class OnlineViewModel @Inject constructor(
         _events.trySend(OnlineEvent.Play(link.toPlayableItem()))
     }
 
+    fun download(link: SavedLink) {
+        _events.trySend(OnlineEvent.Download(link.toPlayableItem()))
+    }
+
     fun delete(link: SavedLink) = write {
         dao.delete(link)
         if (formState.value.editing?.id == link.id) startOver()
@@ -191,7 +200,8 @@ class OnlineViewModel @Inject constructor(
     private fun askServer(url: StreamUrl, headers: Map<String, String>, action: Action) {
         formState.update { it.copy(checking = true) }
         val job = viewModelScope.launch {
-            val type = typeChecker.check(url.full, headers)
+            // A downloaded link also opens without a connection.
+            val type = downloads.typeOf(url.full.toUri()) ?: typeChecker.check(url.full, headers)
             checking = null
             formState.update { it.copy(checking = false, type = type, choosingType = type == null) }
             if (type == null) {
@@ -207,11 +217,10 @@ class OnlineViewModel @Inject constructor(
     private fun proceed(draft: Draft, action: Action) {
         headersUsedFor = draft.url.address
         val name = formState.value.editing?.name ?: draft.url.suggestedName()
+        val item = onlineItem(name, draft.url.full, draft.type, draft.headers)
         when (action) {
-            Action.Play ->
-                _events.trySend(
-                    OnlineEvent.Play(onlineItem(name, draft.url.full, draft.type, draft.headers)),
-                )
+            Action.Play -> _events.trySend(OnlineEvent.Play(item))
+            Action.Download -> _events.trySend(OnlineEvent.Download(item))
             Action.Save -> {
                 this.draft = draft
                 formState.update { it.copy(suggestedName = name) }
@@ -283,7 +292,7 @@ class OnlineViewModel @Inject constructor(
         }
     }
 
-    private enum class Action { Play, Save }
+    private enum class Action { Play, Save, Download }
 
     private class KnownType(val url: String, val type: SourceType, val byUser: Boolean)
 

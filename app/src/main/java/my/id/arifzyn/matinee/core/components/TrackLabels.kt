@@ -1,4 +1,4 @@
-package my.id.arifzyn.matinee.player
+package my.id.arifzyn.matinee.core.components
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
@@ -9,10 +9,6 @@ import my.id.arifzyn.matinee.core.playback.QualityOption
 import my.id.arifzyn.matinee.core.playback.SubtitleOption
 
 private val Indonesian = Locale.forLanguageTag("id-ID")
-
-/** 1x or 1,25x. */
-internal fun formatSpeed(speed: Float): String =
-    "%.2f".format(Indonesian, speed).trimEnd('0').trimEnd(',') + "x"
 
 @Composable
 internal fun QualityOption.name(): String = when {

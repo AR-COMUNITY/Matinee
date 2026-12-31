@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import my.id.arifzyn.matinee.R
+import my.id.arifzyn.matinee.core.components.LinkRow
 import my.id.arifzyn.matinee.core.components.MatineeDialog
 import my.id.arifzyn.matinee.core.components.MatineeSnackbarHost
 import my.id.arifzyn.matinee.core.components.MatineeTextField
@@ -37,6 +38,8 @@ import my.id.arifzyn.matinee.online.data.SavedLink
 data class OnlineActions(
     val onPlay: () -> Unit = {},
     val onSave: () -> Unit = {},
+    val onDownload: () -> Unit = {},
+    val onOpenDownloads: () -> Unit = {},
     val onConfirmSave: (String) -> Unit = {},
     val onCancelSave: () -> Unit = {},
     val onPaste: () -> Unit = {},
@@ -49,6 +52,7 @@ data class OnlineActions(
     val onPlayLink: (SavedLink) -> Unit = {},
     val onEditLink: (SavedLink) -> Unit = {},
     val onCopyLink: (SavedLink) -> Unit = {},
+    val onDownloadLink: (SavedLink) -> Unit = {},
     val onDeleteLink: (SavedLink) -> Unit = {},
     val onRetryLinks: () -> Unit = {},
 )
@@ -72,6 +76,14 @@ fun OnlineScreen(
                     LinkForm(uiState.form, form, actions)
                 }
             }
+            item(key = "downloads") {
+                LinkRow(
+                    title = stringResource(R.string.downloads_title),
+                    description = stringResource(R.string.downloads_description),
+                    onClick = actions.onOpenDownloads,
+                    modifier = Modifier.padding(top = 18.dp),
+                )
+            }
             item(key = "heading") {
                 Text(
                     text = stringResource(R.string.online_saved),
@@ -79,7 +91,7 @@ fun OnlineScreen(
                     color = MatineeTheme.colors.textPrimary,
                     modifier = Modifier
                         .padding(horizontal = Dimens.ScreenPadding)
-                        .padding(top = 30.dp, bottom = 6.dp)
+                        .padding(top = 18.dp, bottom = 6.dp)
                         .semantics { heading() },
                 )
             }

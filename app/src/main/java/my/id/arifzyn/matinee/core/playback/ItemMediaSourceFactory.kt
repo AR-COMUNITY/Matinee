@@ -23,12 +23,19 @@ internal fun httpSourceFactory(headers: Map<String, String>): DefaultHttpDataSou
  * of that item, and can never be sent for another one.
  */
 @OptIn(UnstableApi::class)
-internal class ItemMediaSourceFactory(private val context: Context) : MediaSource.Factory {
+internal class ItemMediaSourceFactory(
+    private val context: Context,
+    private val offlineVideos: OfflineVideos,
+) : MediaSource.Factory {
 
     private val withoutHeaders = factory(emptyMap())
 
     override fun createMediaSource(mediaItem: MediaItem): MediaSource {
         val headers = mediaItem.headers()
+        mediaItem.offlineCopy()?.let { copy ->
+            return DefaultMediaSourceFactory(offlineVideos.sourceFactory(copy, httpSourceFactory(headers)))
+                .createMediaSource(mediaItem)
+        }
         val factory = if (headers.isEmpty()) withoutHeaders else factory(headers)
         return factory.createMediaSource(mediaItem)
     }

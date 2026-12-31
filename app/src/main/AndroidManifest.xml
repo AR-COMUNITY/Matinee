@@ -5,8 +5,11 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Downloads continue with the screen off. -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
 
-    <!-- For the media notification. Asked for when background audio is turned on. -->
+    <!-- Asked for when background audio is turned on, or when the first download starts. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- Videos on the phone: 13 and above, partial access on 14 and above, then 12 and below. -->
@@ -80,6 +83,11 @@
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>
         </service>
+
+        <service
+            android:name=".download.VideoDownloadService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 
 </manifest>

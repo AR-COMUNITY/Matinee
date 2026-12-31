@@ -22,6 +22,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import my.id.arifzyn.matinee.core.theme.MatineeTheme
+import my.id.arifzyn.matinee.download.DOWNLOADS_ROUTE
+import my.id.arifzyn.matinee.download.DownloadsRoute
 import my.id.arifzyn.matinee.history.HISTORY_ROUTE
 import my.id.arifzyn.matinee.history.HistoryRoute
 import my.id.arifzyn.matinee.library.FOLDER_ROUTE
@@ -37,13 +39,19 @@ private const val FADE_MILLIS = 200
 fun MatineeApp(
     sharedLink: String? = null,
     onSharedLinkTaken: () -> Unit = {},
+    showDownloads: Boolean = false,
+    onDownloadsShown: () -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
     val currentEntry by navController.currentBackStackEntryAsState()
     val route = currentEntry?.destination?.route
-    // The history opens from Setelan, a folder from Video.
-    val selected = TopLevelDestination.entries.firstOrNull { it.route == route }
-        ?: if (route == HISTORY_ROUTE) TopLevelDestination.Settings else TopLevelDestination.Video
+    val selected = TopLevelDestination.entries.firstOrNull { it.route == route } ?: when (route) {
+        HISTORY_ROUTE -> TopLevelDestination.Settings
+        DOWNLOADS_ROUTE -> TopLevelDestination.Online
+        // A folder.
+        else -> TopLevelDestination.Video
+    }
+    val openDownloads = { navController.navigate(DOWNLOADS_ROUTE) { launchSingleTop = true } }
 
     Scaffold(
         containerColor = MatineeTheme.colors.background,
@@ -77,7 +85,7 @@ fun MatineeApp(
             }
             composable(FOLDER_ROUTE) { BelowStatusBar { FolderRoute(onBack = navController::popBackStack) } }
             composable(TopLevelDestination.Online.route) {
-                BelowStatusBar { OnlineRoute(sharedLink, onSharedLinkTaken) }
+                BelowStatusBar { OnlineRoute(sharedLink, onSharedLinkTaken, onOpenDownloads = openDownloads) }
             }
             composable(TopLevelDestination.Settings.route) {
                 BelowStatusBar {
@@ -86,6 +94,7 @@ fun MatineeApp(
                     )
                 }
             }
+            composable(DOWNLOADS_ROUTE) { BelowStatusBar { DownloadsRoute(onBack = navController::popBackStack) } }
             composable(HISTORY_ROUTE) { BelowStatusBar { HistoryRoute(onBack = navController::popBackStack) } }
         }
     }
@@ -93,6 +102,14 @@ fun MatineeApp(
     // The Online screen takes the link once it is open.
     LaunchedEffect(sharedLink) {
         if (sharedLink != null) navController.navigateToTopLevel(TopLevelDestination.Online)
+    }
+    // From the notification of a download.
+    LaunchedEffect(showDownloads) {
+        if (showDownloads) {
+            navController.navigateToTopLevel(TopLevelDestination.Online)
+            openDownloads()
+            onDownloadsShown()
+        }
     }
 }
 

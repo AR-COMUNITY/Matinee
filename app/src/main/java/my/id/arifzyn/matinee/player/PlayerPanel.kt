@@ -2,20 +2,16 @@ package my.id.arifzyn.matinee.player
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,19 +20,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import my.id.arifzyn.matinee.R
 import my.id.arifzyn.matinee.core.components.MatineeIconButton
 import my.id.arifzyn.matinee.core.components.MatineeTabRow
+import my.id.arifzyn.matinee.core.components.OptionRow
 import my.id.arifzyn.matinee.core.components.PercentRow
 import my.id.arifzyn.matinee.core.components.SecondaryButton
+import my.id.arifzyn.matinee.core.components.name
+import my.id.arifzyn.matinee.core.components.note
 import my.id.arifzyn.matinee.core.playback.SubtitlePositions
 import my.id.arifzyn.matinee.core.playback.SubtitleSizes
 import my.id.arifzyn.matinee.core.playback.TrackOptions
@@ -189,38 +185,4 @@ private fun SubtitleList(uiState: PlayerUiState, actions: PlayerActions) {
         range = SubtitlePositions,
         onChange = actions.onSubtitlePosition,
     )
-}
-
-@Composable
-private fun OptionRow(name: String, selected: Boolean, onClick: () -> Unit, note: String = "") {
-    val colors = MatineeTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .heightIn(min = 50.dp)
-            .padding(horizontal = Dimens.ScreenPadding, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            text = name,
-            style = MatineeTheme.typography.rowTitle,
-            color = if (selected) colors.textPrimary else colors.textSecondary,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (note.isNotEmpty()) {
-            Text(text = note, style = MatineeTheme.typography.metadata, color = colors.textSecondary)
-        }
-        if (selected) {
-            Icon(
-                painter = painterResource(R.drawable.ic_check),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp),
-                tint = colors.accent,
-            )
-        }
-    }
 }

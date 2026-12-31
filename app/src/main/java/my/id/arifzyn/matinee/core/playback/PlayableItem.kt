@@ -2,10 +2,12 @@ package my.id.arifzyn.matinee.core.playback
 
 import android.net.Uri
 import android.os.Bundle
+import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.util.UnstableApi
 
 enum class SourceType { Local, Mp4, Hls }
 
@@ -40,6 +42,16 @@ internal fun PlayableItem.toMediaItem(): MediaItem = MediaItem.Builder()
     .build()
 
 internal fun MediaItem.headers(): Map<String, String> = requestMetadata.extras?.toHeaders().orEmpty()
+
+/** Plays a finished download. The type is known from the download, also when the link was opened as another one. */
+@OptIn(UnstableApi::class)
+internal fun MediaItem.playing(copy: OfflineCopy): MediaItem = buildUpon()
+    .setMimeType(if (copy.type == SourceType.Hls) MimeTypes.APPLICATION_M3U8 else null)
+    .setStreamKeys(copy.tracks)
+    .setTag(copy)
+    .build()
+
+internal fun MediaItem.offlineCopy(): OfflineCopy? = localConfiguration?.tag as? OfflineCopy
 
 fun PlayableItem.toBundle() = Bundle().apply {
     putString(KEY_ID, id)

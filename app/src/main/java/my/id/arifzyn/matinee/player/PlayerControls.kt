@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.util.Locale
 import my.id.arifzyn.matinee.R
 import my.id.arifzyn.matinee.core.components.MatineeIconButton
 import my.id.arifzyn.matinee.core.components.MatineeMenu
@@ -327,3 +328,9 @@ private fun LabelButton(
         Text(text = label, style = MatineeTheme.typography.time, color = MatineeTheme.colors.textPrimary)
     }
 }
+
+private val Indonesian = Locale.forLanguageTag("id-ID")
+
+/** 1x or 1,25x. */
+internal fun formatSpeed(speed: Float): String =
+    "%.2f".format(Indonesian, speed).trimEnd('0').trimEnd(',') + "x"

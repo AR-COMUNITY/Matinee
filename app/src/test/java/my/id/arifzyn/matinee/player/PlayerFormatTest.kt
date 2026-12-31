@@ -3,6 +3,7 @@ package my.id.arifzyn.matinee.player
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import my.id.arifzyn.matinee.core.components.languageName
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 

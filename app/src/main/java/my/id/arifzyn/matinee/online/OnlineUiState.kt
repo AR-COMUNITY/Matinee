@@ -33,6 +33,7 @@ sealed interface LinksState {
 
 sealed interface OnlineEvent {
     class Play(val item: PlayableItem) : OnlineEvent
+    class Download(val item: PlayableItem) : OnlineEvent
     class Deleted(val link: SavedLink) : OnlineEvent
 
     /** The form moved to another link, so show it. */

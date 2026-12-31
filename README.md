@@ -6,13 +6,14 @@ Pemutar video Android untuk file di HP dan link online (HLS dan MP4). Tanpa akun
 
 - **Video di HP:** daftar terbaru, folder, favorit, pencarian, dan urutan
 - **Link online:** tempel atau bagikan link, tambah header khusus, simpan untuk nanti
+- **Unduhan:** simpan video MP4 dan HLS dari link untuk ditonton tanpa internet, dengan pilihan kualitas, audio, dan subtitle
 - **Lanjut nonton:** posisi terakhir diingat, dengan pilihan mulai dari awal
 - **Pemutar:** gestur, kunci layar, kecepatan 0,5x sampai 2x, pilihan kualitas, audio, dan subtitle
 - **Subtitle dari file:** SRT, VTT, dan ASS (ASS tampil sebagai teks biasa)
 - **Gambar dalam gambar** dan **audio latar belakang**
 - **Riwayat** yang bisa dihapus atau dijeda
 
-Matinee hanya memutar video tanpa perlindungan DRM dan tidak menyediakan sumber video apa pun.
+Matinee hanya memutar dan mengunduh video tanpa perlindungan DRM dan tidak menyediakan sumber video apa pun.
 
 ## Kebutuhan
 
@@ -57,9 +58,10 @@ Tanpa langkah ini, APK rilis tidak ditandatangani dan tidak bisa dipasang.
 Semua data tetap di HP kamu:
 
 - Riwayat, posisi terakhir, favorit, link tersimpan, dan header disimpan di database aplikasi. Database ini tidak ikut cadangan cloud, tapi ikut kalau kamu memindahkan data langsung ke HP baru.
+- Unduhan disimpan di folder pribadi aplikasi dan tidak muncul di galeri. Unduhan, link, dan header-nya tidak ikut cadangan cloud maupun pemindahan ke HP baru, dan hilang kalau aplikasi dihapus.
 - Setelan seperti ukuran subtitle bisa ikut cadangan Android.
 - Matinee tidak punya server dan tidak mengirim data pemakaian.
-- Koneksi internet hanya dipakai saat kamu memutar atau mengecek link, dan hanya ke server di link itu. Server tersebut bisa melihat alamat IP kamu dan header yang kamu isi.
+- Koneksi internet hanya dipakai saat kamu memutar, mengecek, atau mengunduh link, dan hanya ke server di link itu. Server tersebut bisa melihat alamat IP kamu dan header yang kamu isi.
 - Link `http://` tidak terenkripsi, jadi jaringan yang kamu pakai bisa melihat isinya.
 - Izin video hanya dipakai untuk menampilkan, memutar, membagikan, dan menghapus video atas perintahmu.
 

@@ -14,11 +14,12 @@ fun MatineeDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     dismissLabel: String? = null,
+    confirmEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { DialogButton(confirmLabel, onConfirm) },
+        confirmButton = { DialogButton(confirmLabel, onConfirm, confirmEnabled) },
         dismissButton = dismissLabel?.let { { DialogButton(it, onDismiss) } },
         title = {
             Text(
@@ -35,8 +36,12 @@ fun MatineeDialog(
 }
 
 @Composable
-private fun DialogButton(text: String, onClick: () -> Unit) {
-    TextButton(onClick = onClick, shape = MatineeTheme.shapes.control) {
-        Text(text = text, style = MatineeTheme.typography.button, color = MatineeTheme.colors.textPrimary)
+private fun DialogButton(text: String, onClick: () -> Unit, enabled: Boolean = true) {
+    TextButton(onClick = onClick, enabled = enabled, shape = MatineeTheme.shapes.control) {
+        Text(
+            text = text,
+            style = MatineeTheme.typography.button,
+            color = if (enabled) MatineeTheme.colors.textPrimary else MatineeTheme.colors.textSecondary,
+        )
     }
 }

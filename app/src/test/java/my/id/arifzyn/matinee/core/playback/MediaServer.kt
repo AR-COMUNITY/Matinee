@@ -25,6 +25,15 @@ class MediaServer : Closeable {
     /** Paths that serve a file under another name, with the content type to send. */
     val aliases = ConcurrentHashMap<String, Pair<String, String>>()
 
+    /** Answers requests for these files with this status. */
+    val statuses = ConcurrentHashMap<String, Int>()
+
+    /** Drops the connection after this many bytes of a file when set. */
+    @Volatile var cutAfter: Int? = null
+
+    /** Requests for these files wait until the name is removed. */
+    val held: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
     /** Every request so far. */
     val requests = CopyOnWriteArrayList<Request>()
 
@@ -49,11 +58,12 @@ class MediaServer : Closeable {
         val name = lines.first().split(' ')[1].substringAfterLast('/').substringBefore('?')
         val headers = lines.drop(1).associate { it.substringBefore(':').lowercase() to it.substringAfter(':').trim() }
         requests += Request(name, headers)
+        while (name in held && !socket.isClosed) Thread.sleep(5)
         val (file, contentType) = aliases[name] ?: (name to null)
         val body = javaClass.getResource("/media/$file")?.readBytes()
         val out = client.getOutputStream()
         val refused = requiredHeader?.let { (key, value) -> headers[key.lowercase()] != value } == true
-        val status = forcedStatus ?: if (refused) 403 else if (body == null) 404 else null
+        val status = forcedStatus ?: statuses[name] ?: if (refused) 403 else if (body == null) 404 else null
         if (status != null || body == null) {
             out.write("HTTP/1.1 $status Error\r\nContent-Length: 0\r\nConnection: close\r\n\r\n".toByteArray())
             return
@@ -69,6 +79,12 @@ class MediaServer : Closeable {
         }
         val type = contentType?.let { "Content-Type: $it\r\n" }.orEmpty()
         out.write((head + type + "Accept-Ranges: bytes\r\nContent-Length: ${end - start + 1}\r\nConnection: close\r\n\r\n").toByteArray())
-        out.write(body, start, end - start + 1)
+        val cut = cutAfter?.takeIf { it < end - start + 1 }
+        out.write(body, start, cut ?: (end - start + 1))
+        if (cut != null) {
+            // Let the client read it first. Closing with this option then resets the connection.
+            Thread.sleep(50)
+            client.setSoLinger(true, 0)
+        }
     }
 }

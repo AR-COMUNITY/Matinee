@@ -23,6 +23,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import my.id.arifzyn.matinee.R
+import my.id.arifzyn.matinee.download.StartDownload
+import my.id.arifzyn.matinee.download.StartDownloadViewModel
 import my.id.arifzyn.matinee.online.data.SavedLink
 import my.id.arifzyn.matinee.player.PlayerActivity
 
@@ -31,7 +33,9 @@ import my.id.arifzyn.matinee.player.PlayerActivity
 fun OnlineRoute(
     sharedLink: String?,
     onSharedLinkTaken: () -> Unit,
+    onOpenDownloads: () -> Unit,
     viewModel: OnlineViewModel = hiltViewModel(),
+    downloader: StartDownloadViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -54,6 +58,10 @@ fun OnlineRoute(
                     focus.clearFocus()
                     context.startActivity(PlayerActivity.intent(context, event.item))
                 }
+                is OnlineEvent.Download -> {
+                    focus.clearFocus()
+                    downloader.ask(event.item)
+                }
                 is OnlineEvent.Deleted -> launch {
                     // Only the last deletion can be undone, so a new one replaces the message.
                     snackbar.currentSnackbarData?.dismiss()
@@ -74,6 +82,8 @@ fun OnlineRoute(
         actions = OnlineActions(
             onPlay = viewModel::play,
             onSave = viewModel::save,
+            onDownload = viewModel::download,
+            onOpenDownloads = onOpenDownloads,
             onConfirmSave = viewModel::confirmSave,
             onCancelSave = viewModel::cancelSave,
             onPaste = {
@@ -89,10 +99,12 @@ fun OnlineRoute(
             onPlayLink = viewModel::play,
             onEditLink = viewModel::edit,
             onCopyLink = context::copy,
+            onDownloadLink = viewModel::download,
             onDeleteLink = viewModel::delete,
             onRetryLinks = viewModel::retryLinks,
         ),
     )
+    StartDownload(downloader, onOpenDownloads)
 }
 
 /** Only called from the paste button. The app never looks at the clipboard by itself. */

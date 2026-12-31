@@ -101,6 +101,7 @@ private fun LinkMenu(link: SavedLink, actions: OnlineActions) {
         )
         MatineeMenu(expanded = open, onDismiss = { open = false }) {
             item(R.string.video_play, actions.onPlayLink)
+            item(R.string.download_action, actions.onDownloadLink)
             item(R.string.online_edit, actions.onEditLink)
             item(R.string.online_copy, actions.onCopyLink)
             item(R.string.video_delete, actions.onDeleteLink)

@@ -5,7 +5,9 @@ import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.Player
+import androidx.media3.common.TrackGroup
 import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 
@@ -37,12 +39,14 @@ private class Choice(val group: Tracks.Group, val tracks: List<Int>, val id: Str
     val isSelected: Boolean get() = tracks.any(group::isTrackSelected)
 }
 
+internal fun Player.toTrackOptions(): TrackOptions =
+    currentTracks.toTrackOptions(trackSelectionParameters.overrides)
+
 @OptIn(UnstableApi::class)
-internal fun Player.toTrackOptions(): TrackOptions {
+internal fun Tracks.toTrackOptions(overrides: Map<TrackGroup, TrackSelectionOverride> = emptyMap()): TrackOptions {
     val qualities = choices(C.TRACK_TYPE_VIDEO)
     val audio = choices(C.TRACK_TYPE_AUDIO)
     val subtitles = choices(C.TRACK_TYPE_TEXT)
-    val overrides = trackSelectionParameters.overrides
     return TrackOptions(
         qualities = qualities
             .map { QualityOption(it.id, it.format.lines(), it.format.bitrate.takeIf { rate -> rate > 0 }) }
@@ -62,7 +66,7 @@ internal fun Player.toTrackOptions(): TrackOptions {
 
 /** Null goes back to following the connection. */
 internal fun Player.selectQuality(id: String?) {
-    val choice = choices(C.TRACK_TYPE_VIDEO).find { it.id == id }
+    val choice = currentTracks.choices(C.TRACK_TYPE_VIDEO).find { it.id == id }
     trackSelectionParameters = trackSelectionParameters.buildUpon()
         .clearOverridesOfType(C.TRACK_TYPE_VIDEO)
         .apply { choice?.let { addOverride(it.toOverride()) } }
@@ -70,7 +74,7 @@ internal fun Player.selectQuality(id: String?) {
 }
 
 internal fun Player.selectAudio(id: String) {
-    val choice = choices(C.TRACK_TYPE_AUDIO).find { it.id == id } ?: return
+    val choice = currentTracks.choices(C.TRACK_TYPE_AUDIO).find { it.id == id } ?: return
     trackSelectionParameters = trackSelectionParameters.buildUpon()
         .setOverrideForType(choice.toOverride())
         .build()
@@ -78,7 +82,7 @@ internal fun Player.selectAudio(id: String) {
 
 /** Null turns subtitles off, also for the next videos in the queue. */
 internal fun Player.selectSubtitle(id: String?) {
-    val choice = choices(C.TRACK_TYPE_TEXT).find { it.id == id }
+    val choice = currentTracks.choices(C.TRACK_TYPE_TEXT).find { it.id == id }
     trackSelectionParameters = trackSelectionParameters.buildUpon()
         .clearOverridesOfType(C.TRACK_TYPE_TEXT)
         .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, choice == null)
@@ -94,13 +98,43 @@ internal fun Player.resetTrackChoices() {
         .build()
 }
 
+/** What goes into a download: one track of each kind. The IDs come from [TrackOptions]. */
+data class TrackChoice(val quality: String?, val audio: String?, val subtitle: String?)
+
+/** Selects exactly the tracks of [choice], and the best one when several look the same. */
+@OptIn(UnstableApi::class)
+internal fun Tracks.parametersFor(choice: TrackChoice, base: TrackSelectionParameters): TrackSelectionParameters {
+    val video = bestVideo(choice.quality)
+    val audio = choices(C.TRACK_TYPE_AUDIO).find { it.id == choice.audio }?.best()
+    val subtitle = choices(C.TRACK_TYPE_TEXT).find { it.id == choice.subtitle }?.best()
+    return base.buildUpon()
+        .clearOverrides()
+        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, subtitle == null)
+        .apply { listOfNotNull(video, audio, subtitle).forEach(::addOverride) }
+        .build()
+}
+
+/** Bits per second of a quality, or null when the stream does not say it. In HLS this includes the sound. */
+@OptIn(UnstableApi::class)
+internal fun Tracks.bitrateOf(quality: String?): Int? {
+    val override = bestVideo(quality) ?: return null
+    val format = override.mediaTrackGroup.getFormat(override.trackIndices.first())
+    return (format.averageBitrate.takeIf { it > 0 } ?: format.bitrate).takeIf { it > 0 }
+}
+
+private fun Tracks.bestVideo(quality: String?) = choices(C.TRACK_TYPE_VIDEO).find { it.id == quality }?.best()
+
+@OptIn(UnstableApi::class)
+private fun Choice.best() =
+    TrackSelectionOverride(group.mediaTrackGroup, tracks.maxBy { group.getTrackFormat(it).bitrate })
+
 /**
  * Tracks that look the same to the user become one choice. The player can then still switch
  * between their bitrates.
  */
 @OptIn(UnstableApi::class)
-private fun Player.choices(type: @C.TrackType Int): List<Choice> =
-    currentTracks.groups.withIndex().filter { it.value.type == type }.flatMap { (groupIndex, group) ->
+private fun Tracks.choices(type: @C.TrackType Int): List<Choice> =
+    groups.withIndex().filter { it.value.type == type }.flatMap { (groupIndex, group) ->
         (0 until group.length)
             .filter { group.isTrackSupported(it) && !group.getTrackFormat(it).isUndeclaredCaption() }
             .groupBy { group.getTrackFormat(it).sameChoiceKey(type) }
