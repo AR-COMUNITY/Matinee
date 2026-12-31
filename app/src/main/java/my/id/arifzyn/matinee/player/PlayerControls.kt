@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -75,7 +74,7 @@ internal fun PlayerControls(
         PlayerTopBar(
             title = title,
             onBack = actions.onBack,
-            modifier = Modifier.align(Alignment.TopCenter).safeDrawingPadding(),
+            modifier = Modifier.align(Alignment.TopCenter).playerSafeArea(),
         ) {
             SpeedButton(playback.speed, actions.onSpeed, controls.onMenuChange)
             if (canUsePictureInPicture) {
@@ -95,8 +94,8 @@ internal fun PlayerControls(
         if (maxHeight >= 340.dp) {
             // Next to the buttons when there is room, and above them in portrait.
             val height = if (maxWidth >= 600.dp) 0f else -0.5f
-            BrightnessBar(levels, Modifier.align(BiasAlignment(-1f, height)).safeDrawingPadding())
-            VolumeBar(levels, Modifier.align(BiasAlignment(1f, height)).safeDrawingPadding())
+            BrightnessBar(levels, Modifier.align(BiasAlignment(-1f, height)).playerSafeArea())
+            VolumeBar(levels, Modifier.align(BiasAlignment(1f, height)).playerSafeArea())
         }
         CenterControls(
             playback = playback,
@@ -106,7 +105,7 @@ internal fun PlayerControls(
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .safeDrawingPadding()
+                .playerSafeArea()
                 .padding(horizontal = 28.dp)
                 .padding(bottom = 14.dp),
         ) {

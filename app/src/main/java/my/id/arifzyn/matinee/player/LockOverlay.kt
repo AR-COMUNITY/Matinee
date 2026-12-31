@@ -9,7 +9,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,7 +55,7 @@ internal fun LockOverlay(onUnlock: () -> Unit) {
             visible = visible,
             enter = fadeIn(ControlsFade),
             exit = fadeOut(ControlsFade),
-            modifier = Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 28.dp),
+            modifier = Modifier.align(Alignment.BottomCenter).playerSafeArea().padding(bottom = 28.dp),
         ) {
             SecondaryButton(text = stringResource(R.string.player_unlock), onClick = onUnlock)
         }

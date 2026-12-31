@@ -22,8 +22,13 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
@@ -45,6 +50,7 @@ import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -118,7 +124,20 @@ fun PlayerScreen(
         val landscape = maxWidth > maxHeight
         val showPanel = panelOpen && playback.error == null && !inPictureInPicture
         val showControls = controlsVisible && !locked && !showPanel && !inPictureInPicture
-        val panelSize = if (landscape) minOf(PanelWidth, maxWidth * 0.6f) else maxHeight * 0.55f
+        // Only the edges that the panel touches. A camera on the other side does not matter to it.
+        val panelInsets = WindowInsets.safeDrawing.only(
+            if (landscape) {
+                WindowInsetsSides.End + WindowInsetsSides.Vertical
+            } else {
+                WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+            },
+        )
+        val panelSize = if (landscape) {
+            val behindCamera = panelInsets.asPaddingValues().calculateEndPadding(LocalLayoutDirection.current)
+            minOf(PanelWidth + behindCamera, maxWidth * 0.6f)
+        } else {
+            maxHeight * 0.55f
+        }
 
         // The picture moves next to the panel, so changes can be seen right away.
         Box(
@@ -158,7 +177,7 @@ fun PlayerScreen(
                 // Between the title and the play button.
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .safeDrawingPadding()
+                    .playerSafeArea()
                     .padding(start = 20.dp, end = 20.dp, top = 72.dp),
             )
         }
@@ -166,6 +185,7 @@ fun PlayerScreen(
             open = showPanel,
             landscape = landscape,
             size = panelSize,
+            insets = panelInsets,
             uiState = uiState,
             actions = actions,
             onClose = { panelOpen = false },
@@ -268,6 +288,7 @@ private fun BoxScope.SettingsPanel(
     open: Boolean,
     landscape: Boolean,
     size: Dp,
+    insets: WindowInsets,
     uiState: PlayerUiState,
     actions: PlayerActions,
     onClose: () -> Unit,
@@ -295,6 +316,7 @@ private fun BoxScope.SettingsPanel(
             uiState = uiState,
             actions = actions,
             onClose = onClose,
+            insets = insets,
             modifier = Modifier
                 .then(
                     if (landscape) {
@@ -360,7 +382,7 @@ private fun PlaybackErrorScreen(title: String, error: PlaybackError, actions: Pl
         modifier = Modifier
             .fillMaxSize()
             .background(MatineeTheme.colors.background)
-            .safeDrawingPadding(),
+            .playerSafeArea(),
     ) {
         PlayerTopBar(title = title, onBack = actions.onBack)
         ErrorState(

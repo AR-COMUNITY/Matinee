@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.progressSemantics
@@ -48,12 +47,12 @@ internal sealed interface GestureFeedback {
 internal fun GestureFeedbackOverlay(feedback: GestureFeedback, levels: PlayerLevels) {
     Box(Modifier.fillMaxSize()) {
         when (feedback) {
-            GestureFeedback.Brightness -> BrightnessBar(levels, Modifier.align(Alignment.CenterStart))
-            GestureFeedback.Volume -> VolumeBar(levels, Modifier.align(Alignment.CenterEnd))
+            GestureFeedback.Brightness -> BrightnessBar(levels, Modifier.align(Alignment.CenterStart).playerSafeArea())
+            GestureFeedback.Volume -> VolumeBar(levels, Modifier.align(Alignment.CenterEnd).playerSafeArea())
             is GestureFeedback.Seek -> SeekPreview(feedback, Modifier.align(Alignment.Center))
             // At the top, because the picture is still being watched.
             GestureFeedback.Fast -> FeedbackBox(
-                Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 16.dp),
+                Modifier.align(Alignment.TopCenter).playerSafeArea().padding(top = 16.dp),
             ) {
                 FeedbackLabel(formatSpeed(HOLD_SPEED))
             }
@@ -139,7 +138,8 @@ private fun LevelBar(
 ) {
     Column(
         modifier = modifier
-            .padding(horizontal = 24.dp)
+            // In line with the buttons of the top bar.
+            .padding(horizontal = 16.dp)
             .width(Dimens.TouchTarget)
             .progressSemantics(value.coerceIn(0f, 1f), steps = LEVEL_STEPS)
             .semantics {
