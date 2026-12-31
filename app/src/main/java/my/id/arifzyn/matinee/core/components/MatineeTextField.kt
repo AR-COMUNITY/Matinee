@@ -12,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,14 +36,13 @@ import my.id.arifzyn.matinee.core.theme.MatineeTheme
 /** Single-line input with a label above it and an optional [trailing] slot inside the field. */
 @Composable
 fun MatineeTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
+    state: TextFieldState,
     label: String,
     modifier: Modifier = Modifier,
     placeholder: String = "",
     errorText: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val colors = MatineeTheme.colors
@@ -58,8 +59,7 @@ fun MatineeTextField(
             modifier = Modifier.semantics { hideFromAccessibility() },
         )
         BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
+            state = state,
             modifier = Modifier
                 .fillMaxWidth()
                 .semantics {
@@ -67,12 +67,12 @@ fun MatineeTextField(
                     if (errorText != null) error(errorText)
                 },
             textStyle = typography.rowTitle.copy(color = colors.textPrimary),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             cursorBrush = SolidColor(colors.textPrimary),
             keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
+            onKeyboardAction = onKeyboardAction,
             interactionSource = interactionSource,
-            decorationBox = { innerTextField ->
+            decorator = { innerTextField ->
                 Row(
                     modifier = Modifier
                         .background(colors.surface, MatineeTheme.shapes.control)
@@ -87,7 +87,7 @@ fun MatineeTextField(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(modifier = Modifier.weight(1f)) {
-                        if (value.isEmpty()) {
+                        if (state.text.isEmpty()) {
                             Text(
                                 text = placeholder,
                                 style = typography.rowTitle,

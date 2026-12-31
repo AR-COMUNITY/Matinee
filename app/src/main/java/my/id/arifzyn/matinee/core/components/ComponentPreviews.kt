@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -24,8 +25,7 @@ internal fun ControlsPreview() {
         ) {
             MatineeTabRow(tabs = listOf("Terbaru", "Folder", "Favorit"), selectedIndex = 0, onSelect = {})
             MatineeTextField(
-                value = "https://example.com/live/index.m3u8",
-                onValueChange = {},
+                state = rememberTextFieldState("https://example.com/live/index.m3u8"),
                 label = "Link video",
                 modifier = Modifier.padding(horizontal = Dimens.ScreenPadding),
                 errorText = "Link harus diawali http atau https",

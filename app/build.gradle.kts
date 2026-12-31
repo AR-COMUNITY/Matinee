@@ -7,7 +7,9 @@ plugins {
 
 android {
     namespace = "my.id.arifzyn.matinee"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
 
     defaultConfig {
         applicationId = "my.id.arifzyn.matinee"

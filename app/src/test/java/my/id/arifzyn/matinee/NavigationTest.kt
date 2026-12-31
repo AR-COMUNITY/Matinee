@@ -10,7 +10,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,15 +41,15 @@ class NavigationTest {
     }
 
     @Test
-    fun backReturnsToVideoThenLeavesTheApp() {
+    fun backReturnsToVideoAndThenBelongsToTheSystem() {
         tab(R.string.nav_online).performClick()
         tab(R.string.nav_settings).performClick()
 
         pressBack()
         tab(R.string.nav_video).assertIsSelected()
 
-        pressBack()
-        assertTrue(rule.activity.isFinishing || rule.activity.isTaskRoot.not())
+        // Nothing left to intercept back, so the system closes the app.
+        assertFalse(rule.activity.onBackPressedDispatcher.hasEnabledCallbacks())
     }
 
     @Test
