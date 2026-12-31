@@ -8,6 +8,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -41,6 +42,7 @@ fun SecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    containerColor: Color = MatineeTheme.colors.surface,
 ) {
     MatineeButton(
         text = text,
@@ -49,7 +51,7 @@ fun SecondaryButton(
         enabled = enabled,
         fontWeight = FontWeight.SemiBold,
         colors = ButtonDefaults.buttonColors(
-            containerColor = MatineeTheme.colors.surface,
+            containerColor = containerColor,
             contentColor = MatineeTheme.colors.textPrimary,
             disabledContainerColor = MatineeTheme.colors.surface,
             disabledContentColor = MatineeTheme.colors.textSecondary,

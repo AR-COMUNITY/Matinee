@@ -26,6 +26,7 @@ data class PlaybackState(
     val isSeekable: Boolean = false,
     /** Width divided by height, or null until the video size is known. */
     val videoAspectRatio: Float? = null,
+    val speed: Float = 1f,
     val error: PlaybackError? = null,
 )
 
@@ -58,6 +59,7 @@ internal fun Player.toPlaybackState(): PlaybackState {
         } else {
             null
         },
+        speed = playbackParameters.speed,
         error = error,
     )
 }

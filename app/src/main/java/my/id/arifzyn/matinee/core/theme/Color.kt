@@ -15,6 +15,8 @@ data class MatineeColors(
     /** Only for playback progress, active tab and nav item, selected check mark, and stream type. */
     val accent: Color = Color(0xFFFF5B2E),
     val onPrimary: Color = Color(0xFF0A0A0A),
+    /** Pure white, drawn with a dark outline on the video. */
+    val subtitle: Color = Color.White,
 )
 
 /**

@@ -4,8 +4,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +20,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
@@ -32,6 +38,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import my.id.arifzyn.matinee.R
 import my.id.arifzyn.matinee.core.components.MatineeIconButton
+import my.id.arifzyn.matinee.core.components.MatineeMenu
+import my.id.arifzyn.matinee.core.components.MatineeMenuItem
 import my.id.arifzyn.matinee.core.playback.PlaybackState
 import my.id.arifzyn.matinee.core.playback.PlaybackStatus
 import my.id.arifzyn.matinee.core.theme.Dimens
@@ -39,16 +47,26 @@ import my.id.arifzyn.matinee.core.theme.MatineeTheme
 
 private const val SCRIM_ALPHA = 0.58f
 
+/** What the control bar itself changes, as opposed to the player. */
+internal class ControlActions(
+    val onNextFitMode: () -> Unit,
+    val onLock: () -> Unit,
+    val onOpenPanel: () -> Unit,
+    val onSeekingChange: (Boolean) -> Unit,
+    val onMenuChange: (Boolean) -> Unit,
+)
+
 @Composable
 internal fun PlayerControls(
     title: String,
     playback: PlaybackState,
     fitMode: FitMode,
+    levels: PlayerLevels,
+    canUsePictureInPicture: Boolean,
     actions: PlayerActions,
-    onNextFitMode: () -> Unit,
-    onSeekingChange: (Boolean) -> Unit,
+    controls: ControlActions,
 ) {
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
             .background(MatineeTheme.colors.background.copy(alpha = SCRIM_ALPHA)),
@@ -57,7 +75,28 @@ internal fun PlayerControls(
             title = title,
             onBack = actions.onBack,
             modifier = Modifier.align(Alignment.TopCenter).safeDrawingPadding(),
-        )
+        ) {
+            SpeedButton(playback.speed, actions.onSpeed, controls.onMenuChange)
+            if (canUsePictureInPicture) {
+                MatineeIconButton(
+                    icon = R.drawable.ic_picture_in_picture,
+                    description = stringResource(R.string.player_pip),
+                    onClick = actions.onPictureInPicture,
+                )
+            }
+            MatineeIconButton(
+                icon = R.drawable.ic_settings_2,
+                description = stringResource(R.string.player_settings),
+                onClick = controls.onOpenPanel,
+            )
+        }
+        // In a very low window, such as split screen, only the phone's own controls fit.
+        if (maxHeight >= 340.dp) {
+            // Next to the buttons when there is room, and above them in portrait.
+            val height = if (maxWidth >= 600.dp) 0f else -0.5f
+            BrightnessBar(levels, Modifier.align(BiasAlignment(-1f, height)).safeDrawingPadding())
+            VolumeBar(levels, Modifier.align(BiasAlignment(1f, height)).safeDrawingPadding())
+        }
         CenterControls(
             playback = playback,
             actions = actions,
@@ -70,18 +109,83 @@ internal fun PlayerControls(
                 .padding(horizontal = 28.dp)
                 .padding(bottom = 14.dp),
         ) {
-            SeekRow(playback = playback, onSeek = actions.onSeek, onSeekingChange = onSeekingChange)
-            FitModeButton(
-                fitMode = fitMode,
-                onClick = onNextFitMode,
-                modifier = Modifier.align(Alignment.End),
+            SeekRow(
+                playback = playback,
+                onSeek = actions.onSeek,
+                onSeekingChange = controls.onSeekingChange,
             )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                LabelButton(
+                    icon = R.drawable.ic_lock,
+                    label = stringResource(R.string.player_lock),
+                    onClick = controls.onLock,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Spacer(Modifier.width(12.dp))
+                LabelButton(
+                    icon = R.drawable.ic_maximize,
+                    label = stringResource(fitMode.label),
+                    clickLabel = stringResource(R.string.player_fit_action),
+                    onClick = controls.onNextFitMode,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+            }
         }
     }
 }
 
 @Composable
-internal fun PlayerTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+private fun SpeedButton(speed: Float, onSpeed: (Float) -> Unit, onOpenChange: (Boolean) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val description = stringResource(R.string.player_speed, formatSpeed(speed))
+    fun setOpen(value: Boolean) {
+        open = value
+        onOpenChange(value)
+    }
+    Box {
+        Box(
+            modifier = Modifier
+                .heightIn(min = Dimens.TouchTarget)
+                .widthIn(min = Dimens.TouchTarget)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = { setOpen(true) })
+                .semantics { contentDescription = description },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = formatSpeed(speed),
+                style = MatineeTheme.typography.tab,
+                color = MatineeTheme.colors.textPrimary,
+                modifier = Modifier.clearAndSetSemantics {},
+            )
+        }
+        MatineeMenu(expanded = open, onDismiss = { setOpen(false) }) {
+            Speeds.forEach { choice ->
+                MatineeMenuItem(
+                    text = formatSpeed(choice),
+                    selected = choice == speed,
+                    onClick = {
+                        setOpen(false)
+                        onSpeed(choice)
+                    },
+                )
+            }
+        }
+    }
+}
+
+private val Speeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f)
+
+@Composable
+internal fun PlayerTopBar(
+    title: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailing: @Composable () -> Unit = {},
+) {
     Row(
         modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -100,6 +204,7 @@ internal fun PlayerTopBar(title: String, onBack: () -> Unit, modifier: Modifier 
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        trailing()
     }
 }
 
@@ -199,33 +304,26 @@ private fun SkipButton(label: String, description: String, enabled: Boolean, onC
 }
 
 @Composable
-private fun FitModeButton(fitMode: FitMode, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun LabelButton(
+    icon: Int,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    clickLabel: String? = null,
+) {
     Row(
         modifier = modifier
             .heightIn(min = Dimens.TouchTarget)
-            .clickable(
-                onClickLabel = stringResource(R.string.player_fit_action),
-                role = Role.Button,
-                onClick = onClick,
-            ),
+            .clickable(onClickLabel = clickLabel, role = Role.Button, onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PlayerIcon(R.drawable.ic_maximize, size = 20)
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = stringResource(fitMode.label),
-            style = MatineeTheme.typography.time,
-            color = MatineeTheme.colors.textPrimary,
+        Icon(
+            painter = painterResource(icon),
+            contentDescription = null,
+            modifier = Modifier.size(20.dp),
+            tint = MatineeTheme.colors.textPrimary,
         )
+        Spacer(Modifier.width(8.dp))
+        Text(text = label, style = MatineeTheme.typography.time, color = MatineeTheme.colors.textPrimary)
     }
-}
-
-@Composable
-private fun PlayerIcon(icon: Int, size: Int) {
-    Icon(
-        painter = painterResource(icon),
-        contentDescription = null,
-        modifier = Modifier.size(size.dp),
-        tint = MatineeTheme.colors.textPrimary,
-    )
 }

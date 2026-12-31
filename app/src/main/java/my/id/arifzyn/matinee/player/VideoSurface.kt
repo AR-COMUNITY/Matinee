@@ -28,7 +28,12 @@ enum class FitMode(@param:StringRes val label: Int, val contentScale: ContentSca
 
 @OptIn(UnstableApi::class)
 @Composable
-fun VideoSurface(player: Player?, fitMode: FitMode, modifier: Modifier = Modifier) {
+fun VideoSurface(
+    player: Player?,
+    fitMode: FitMode,
+    modifier: Modifier = Modifier,
+    subtitles: @Composable () -> Unit = {},
+) {
     val presentation = rememberPresentationState(player)
     Box(modifier = modifier.fillMaxSize().clipToBounds(), contentAlignment = Alignment.Center) {
         PlayerSurface(
@@ -39,5 +44,6 @@ fun VideoSurface(player: Player?, fitMode: FitMode, modifier: Modifier = Modifie
             // Hides the previous video's last frame until the first new one is ready.
             Box(Modifier.fillMaxSize().background(MatineeTheme.colors.background))
         }
+        subtitles()
     }
 }

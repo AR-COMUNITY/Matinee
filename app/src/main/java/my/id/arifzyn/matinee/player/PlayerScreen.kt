@@ -1,19 +1,33 @@
 package my.id.arifzyn.matinee.player
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,21 +38,27 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.keepScreenOn
+import androidx.compose.ui.platform.AccessibilityManager
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import my.id.arifzyn.matinee.R
 import my.id.arifzyn.matinee.core.components.ErrorState
 import my.id.arifzyn.matinee.core.playback.PlaybackError
+import my.id.arifzyn.matinee.core.playback.PlaybackState
 import my.id.arifzyn.matinee.core.playback.PlaybackStatus
 import my.id.arifzyn.matinee.core.theme.MatineeTheme
 
-private const val HIDE_DELAY_MS = 3_000L
-private const val FADE_MILLIS = 200
+internal val ControlsFade = tween<Float>(durationMillis = 200)
 
 data class PlayerActions(
     val onBack: () -> Unit = {},
@@ -49,35 +69,90 @@ data class PlayerActions(
     val onSkipForward: () -> Unit = {},
     val onSeek: (Long) -> Unit = {},
     val onRetry: () -> Unit = {},
+    val onSpeed: (Float) -> Unit = {},
+    val onPictureInPicture: () -> Unit = {},
+    val onSelectQuality: (String?) -> Unit = {},
+    val onSelectAudio: (String) -> Unit = {},
+    val onSelectSubtitle: (String?) -> Unit = {},
+    val onUseSubtitleFile: () -> Unit = {},
+    val onPickSubtitle: () -> Unit = {},
+    val onSubtitleSize: (Int) -> Unit = {},
+    val onSubtitlePosition: (Int) -> Unit = {},
 )
+
+/** How the picture is shown. The subtitles need to know what covers it. */
+data class PictureLayout(val fitMode: FitMode, val coveredHeight: Dp)
 
 @Composable
 fun PlayerScreen(
     uiState: PlayerUiState,
     actions: PlayerActions,
-    video: @Composable (FitMode) -> Unit,
+    levels: PlayerLevels,
+    video: @Composable (PictureLayout) -> Unit,
     modifier: Modifier = Modifier,
+    canUsePictureInPicture: Boolean = false,
+    inPictureInPicture: Boolean = false,
 ) {
     val playback = uiState.playback
     var fitMode by rememberSaveable { mutableStateOf(FitMode.Fit) }
+    var controlsVisible by rememberSaveable { mutableStateOf(true) }
+    var locked by rememberSaveable { mutableStateOf(false) }
+    var panelOpen by rememberSaveable { mutableStateOf(false) }
 
-    Box(
+    // An error needs its buttons, and the small window has no room for anything.
+    LaunchedEffect(playback.error, inPictureInPicture) {
+        if (playback.error != null) locked = false
+        if (playback.error != null || inPictureInPicture) panelOpen = false
+    }
+
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
             .background(MatineeTheme.colors.background)
             .then(if (playback.isPlaying) Modifier.keepScreenOn() else Modifier),
     ) {
-        video(fitMode)
-        if (playback.error != null) {
-            PlaybackErrorScreen(uiState.title, playback.error, actions)
-        } else {
-            ControlsOverlay(
+        val landscape = maxWidth > maxHeight
+        val showPanel = panelOpen && playback.error == null && !inPictureInPicture
+        val showControls = controlsVisible && !locked && !showPanel && !inPictureInPicture
+        val panelSize = if (landscape) minOf(PanelWidth, maxWidth * 0.6f) else maxHeight * 0.55f
+
+        // The picture moves next to the panel, so changes can be seen right away.
+        Box(
+            Modifier.fillMaxSize().padding(
+                end = if (showPanel && landscape) panelSize else 0.dp,
+                bottom = if (showPanel && !landscape) panelSize else 0.dp,
+            ),
+        ) {
+            video(PictureLayout(fitMode, if (showControls) ControlsHeight else 0.dp))
+        }
+        when {
+            inPictureInPicture -> if (playback.error != null) SmallError(playback.error)
+            playback.error != null -> PlaybackErrorScreen(uiState.title, playback.error, actions)
+            locked -> {
+                LoadingIndicator(playback)
+                LockOverlay(onUnlock = { locked = false })
+            }
+            else -> ControlsOverlay(
                 uiState = uiState,
                 actions = actions,
+                levels = levels,
                 fitMode = fitMode,
+                visible = showControls,
+                canUsePictureInPicture = canUsePictureInPicture,
+                onVisibleChange = { controlsVisible = it },
                 onFitModeChange = { fitMode = it },
+                onLock = { locked = true },
+                onOpenPanel = { panelOpen = true },
             )
         }
+        SettingsPanel(
+            open = showPanel,
+            landscape = landscape,
+            size = panelSize,
+            uiState = uiState,
+            actions = actions,
+            onClose = { panelOpen = false },
+        )
     }
 }
 
@@ -85,49 +160,61 @@ fun PlayerScreen(
 private fun ControlsOverlay(
     uiState: PlayerUiState,
     actions: PlayerActions,
+    levels: PlayerLevels,
     fitMode: FitMode,
+    visible: Boolean,
+    canUsePictureInPicture: Boolean,
+    onVisibleChange: (Boolean) -> Unit,
     onFitModeChange: (FitMode) -> Unit,
+    onLock: () -> Unit,
+    onOpenPanel: () -> Unit,
 ) {
     val playback = uiState.playback
-    var visible by rememberSaveable { mutableStateOf(true) }
-    var seeking by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
     // Every use of a control starts the countdown again.
     var interactions by remember { mutableIntStateOf(0) }
-    val accessibility = LocalAccessibilityManager.current
+    val gestures = rememberGestureState(
+        playback = playback,
+        levels = levels,
+        actions = actions,
+        onTap = { onVisibleChange(!visible) },
+    )
+    val timeout = LocalAccessibilityManager.current.hideDelay()
 
-    LaunchedEffect(visible, playback.isPlaying, seeking, interactions) {
-        if (visible && playback.isPlaying && !seeking) {
-            delay(
-                accessibility?.calculateRecommendedTimeoutMillis(
-                    originalTimeoutMillis = HIDE_DELAY_MS,
-                    containsIcons = true,
-                    containsText = true,
-                    containsControls = true,
-                ) ?: HIDE_DELAY_MS,
-            )
-            visible = false
+    LaunchedEffect(visible, playback.isPlaying, busy, interactions) {
+        if (visible && playback.isPlaying && !busy) {
+            delay(timeout)
+            onVisibleChange(false)
         }
     }
     LaunchedEffect(playback.status) {
-        if (playback.status == PlaybackStatus.Ended) visible = true
+        if (playback.status == PlaybackStatus.Ended) onVisibleChange(true)
+    }
+    LaunchedEffect(visible) {
+        while (visible) {
+            levels.refresh()
+            delay(LEVEL_INTERVAL_MS)
+        }
     }
 
+    val toggleLabel = stringResource(
+        if (visible) R.string.player_hide_controls else R.string.player_show_controls,
+    )
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClickLabel = stringResource(
-                    if (visible) R.string.player_hide_controls else R.string.player_show_controls,
-                ),
-                onClick = { visible = !visible },
-            ),
+            .playerGestures(gestures)
+            .semantics {
+                onClick(toggleLabel) {
+                    onVisibleChange(!visible)
+                    true
+                }
+            },
     )
     AnimatedVisibility(
-        visible = visible,
-        enter = fadeIn(tween(FADE_MILLIS)),
-        exit = fadeOut(tween(FADE_MILLIS)),
+        visible = visible && gestures.feedback == null,
+        enter = fadeIn(ControlsFade),
+        exit = fadeOut(ControlsFade),
     ) {
         fun counted(action: () -> Unit): () -> Unit = {
             interactions++
@@ -137,6 +224,8 @@ private fun ControlsOverlay(
             title = uiState.title,
             playback = playback,
             fitMode = fitMode,
+            levels = levels,
+            canUsePictureInPicture = canUsePictureInPicture,
             actions = actions.copy(
                 onTogglePlay = counted(actions.onTogglePlay),
                 onPrevious = counted(actions.onPrevious),
@@ -144,19 +233,106 @@ private fun ControlsOverlay(
                 onSkipBack = counted(actions.onSkipBack),
                 onSkipForward = counted(actions.onSkipForward),
             ),
-            onNextFitMode = counted { onFitModeChange(fitMode.next()) },
-            onSeekingChange = { seeking = it },
+            controls = ControlActions(
+                onNextFitMode = counted { onFitModeChange(fitMode.next()) },
+                onLock = onLock,
+                onOpenPanel = onOpenPanel,
+                onSeekingChange = { busy = it },
+                onMenuChange = { busy = it },
+            ),
         )
     }
-    if (playback.status == PlaybackStatus.Loading) {
-        val description = stringResource(R.string.player_loading)
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(88.dp).semantics { contentDescription = description },
-                color = MatineeTheme.colors.textPrimary,
-                strokeWidth = 2.dp,
-            )
-        }
+    gestures.feedback?.let { GestureFeedbackOverlay(it, levels) }
+    if (gestures.feedback == null) LoadingIndicator(playback)
+}
+
+@Composable
+private fun BoxScope.SettingsPanel(
+    open: Boolean,
+    landscape: Boolean,
+    size: Dp,
+    uiState: PlayerUiState,
+    actions: PlayerActions,
+    onClose: () -> Unit,
+) {
+    BackHandler(enabled = open, onBack = onClose)
+    if (open) {
+        // A tap outside closes the panel.
+        Box(
+            Modifier.fillMaxSize().clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClickLabel = stringResource(R.string.action_close),
+                onClick = onClose,
+            ),
+        )
+    }
+    val slide = tween<IntOffset>(PANEL_MILLIS)
+    AnimatedVisibility(
+        visible = open,
+        enter = if (landscape) slideInHorizontally(slide) { it } else slideInVertically(slide) { it },
+        exit = if (landscape) slideOutHorizontally(slide) { it } else slideOutVertically(slide) { it },
+        modifier = Modifier.align(if (landscape) Alignment.CenterEnd else Alignment.BottomCenter),
+    ) {
+        PlayerPanel(
+            uiState = uiState,
+            actions = actions,
+            onClose = onClose,
+            modifier = Modifier
+                .then(
+                    if (landscape) {
+                        Modifier.width(size).fillMaxHeight()
+                    } else {
+                        Modifier.height(size).fillMaxWidth()
+                    },
+                )
+                // Taps between the rows must not reach the layer that closes the panel.
+                .pointerInput(Unit) { detectTapGestures {} },
+        )
+    }
+}
+
+@Composable
+private fun LoadingIndicator(playback: PlaybackState) {
+    if (playback.status != PlaybackStatus.Loading) return
+    val description = stringResource(R.string.player_loading)
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(88.dp).semantics { contentDescription = description },
+            color = MatineeTheme.colors.textPrimary,
+            strokeWidth = 2.dp,
+        )
+    }
+}
+
+/** How long controls stay. Accessibility services can ask for more time. */
+internal fun AccessibilityManager?.hideDelay(): Long = this?.calculateRecommendedTimeoutMillis(
+    originalTimeoutMillis = HIDE_DELAY_MS,
+    containsIcons = true,
+    containsText = true,
+    containsControls = true,
+) ?: HIDE_DELAY_MS
+
+private const val HIDE_DELAY_MS = 3_000L
+private const val LEVEL_INTERVAL_MS = 500L
+private const val PANEL_MILLIS = 220
+private val PanelWidth = 360.dp
+
+/** The seek bar and the row below it. */
+private val ControlsHeight = 110.dp
+
+@Composable
+private fun SmallError(error: PlaybackError) {
+    Box(
+        modifier = Modifier.fillMaxSize().background(MatineeTheme.colors.background).padding(8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(error.text().title),
+            style = MatineeTheme.typography.badge,
+            color = MatineeTheme.colors.textPrimary,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

@@ -8,8 +8,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
@@ -34,7 +36,11 @@ class NavigationTest {
         rule.onNodeWithText(text(R.string.online_headers)).assertIsDisplayed()
 
         tab(R.string.nav_settings).performClick()
-        rule.onNodeWithText(BuildConfig.VERSION_NAME, substring = true).assertIsDisplayed()
+        // The switches appear once the stored settings were read, and move the version down.
+        rule.waitUntil(5_000) {
+            rule.onAllNodesWithText(text(R.string.settings_background)).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText(BuildConfig.VERSION_NAME, substring = true).performScrollTo().assertIsDisplayed()
 
         tab(R.string.nav_video).performClick()
         rule.onNodeWithText(text(R.string.library_access_title)).assertIsDisplayed()

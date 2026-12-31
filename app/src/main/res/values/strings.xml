@@ -111,6 +111,13 @@
     <string name="online_empty_title">Belum ada link tersimpan</string>
     <string name="online_empty_message">Link video yang kamu simpan akan tampil di sini.</string>
 
+    <string name="settings_player">Pemutar</string>
+    <string name="settings_subtitle">Subtitle</string>
+    <string name="settings_about">Tentang</string>
+    <string name="settings_pip">Gambar dalam gambar otomatis</string>
+    <string name="settings_pip_description">Video lanjut di jendela kecil saat kamu keluar dari aplikasi.</string>
+    <string name="settings_background">Audio latar belakang</string>
+    <string name="settings_background_description">Suara tetap jalan saat layar mati atau kamu membuka aplikasi lain. Kalau jendela kecil aktif, itu yang dipakai.</string>
     <string name="settings_app_version">Versi aplikasi</string>
 
     <string name="action_retry">Coba lagi</string>
@@ -137,6 +144,39 @@
     <string name="player_fit">Pas layar</string>
     <string name="player_crop">Potong</string>
     <string name="player_stretch">Regangkan</string>
+    <string name="player_brightness">Kecerahan</string>
+    <string name="player_volume">Volume</string>
+    <string name="player_speed">Kecepatan %1$s</string>
+    <string name="player_lock">Kunci layar</string>
+    <string name="player_unlock">Buka kunci</string>
+    <string name="player_show_unlock">Tampilkan tombol buka kunci</string>
+    <string name="player_pip">Gambar dalam gambar</string>
+    <string name="player_pip_failed">Gambar dalam gambar tidak diizinkan di HP ini</string>
+    <string name="player_settings">Pengaturan putar</string>
+    <string name="panel_quality">Kualitas</string>
+    <string name="panel_audio">Audio</string>
+    <string name="panel_subtitle">Subtitle</string>
+    <string name="quality_auto">Otomatis</string>
+    <string name="quality_auto_note">ikut koneksi</string>
+    <string name="quality_low_note">hemat kuota</string>
+    <string name="track_lines">%1$dp</string>
+    <string name="track_bitrate">%1$s Mbps</string>
+    <string name="track_unknown">Tidak diketahui</string>
+    <string name="track_audio_number">Audio %1$d</string>
+    <string name="track_subtitle_number">Subtitle %1$d</string>
+    <string name="track_mono">Mono</string>
+    <string name="track_stereo">Stereo</string>
+    <string name="track_channels">%1$d kanal</string>
+    <string name="subtitle_off">Mati</string>
+    <string name="subtitle_file">File dari HP</string>
+    <string name="subtitle_pick">Pilih file dari HP</string>
+    <string name="subtitle_failed">File ini bukan subtitle SRT, VTT, atau ASS yang bisa dibaca</string>
+    <string name="subtitle_no_picker">Tidak ada aplikasi untuk memilih file</string>
+    <string name="subtitle_size">Ukuran subtitle</string>
+    <string name="subtitle_position">Jarak dari bawah</string>
+    <string name="setting_less">Kurangi %1$s</string>
+    <string name="setting_more">Tambah %1$s</string>
+    <string name="setting_percent">%1$d%%</string>
     <string name="player_fit_action">Ubah ukuran gambar</string>
 
     <string name="error_no_connection_title">Tidak bisa terhubung</string>

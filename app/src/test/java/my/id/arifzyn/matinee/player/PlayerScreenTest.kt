@@ -1,23 +1,36 @@
 package my.id.arifzyn.matinee.player
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.doubleClick
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import my.id.arifzyn.matinee.core.playback.AudioOption
 import my.id.arifzyn.matinee.core.playback.PlaybackError
 import my.id.arifzyn.matinee.core.playback.PlaybackState
 import my.id.arifzyn.matinee.core.playback.PlaybackStatus
+import my.id.arifzyn.matinee.core.playback.QualityOption
+import my.id.arifzyn.matinee.core.playback.TrackOptions
 
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "w844dp-h390dp-land")
@@ -37,6 +50,20 @@ class PlayerScreenTest {
         ),
     )
     private var retries = 0
+    private val calls = mutableListOf<String>()
+    private var tracks by mutableStateOf(TrackOptions())
+    private var small by mutableStateOf(false)
+    private val levels = object : PlayerLevels {
+        override var brightness by mutableFloatStateOf(0.5f)
+        override var volume by mutableFloatStateOf(0.5f)
+        override fun changeBrightness(value: Float) {
+            brightness = value.coerceIn(0f, 1f)
+        }
+        override fun changeVolume(value: Float) {
+            volume = value.coerceIn(0f, 1f)
+        }
+        override fun refresh() = Unit
+    }
 
     @Test
     fun controlsHideWhilePlayingAndReturnOnTap() {
@@ -107,12 +134,151 @@ class PlayerScreenTest {
         rule.onNodeWithText("Coba lagi").assertDoesNotExist()
     }
 
+    @Test
+    fun verticalDragsChangeBrightnessAndVolume() {
+        showPaused()
+        rule.onRoot().performTouchInput { swipe(Offset(width * 0.25f, height * 0.7f), Offset(width * 0.25f, height * 0.4f)) }
+        assertTrue("Brighter", levels.brightness > 0.7f)
+        assertEquals(0.5f, levels.volume)
+
+        rule.onRoot().performTouchInput { swipe(Offset(width * 0.75f, height * 0.4f), Offset(width * 0.75f, height * 0.7f)) }
+        assertTrue("Quieter", levels.volume < 0.3f)
+    }
+
+    @Test
+    fun horizontalDragSeeksWhenTheFingerLifts() {
+        showPaused()
+        rule.onRoot().performTouchInput {
+            down(Offset(width * 0.3f, height * 0.3f))
+            repeat(10) { moveBy(Offset(width * 0.05f, 0f)) }
+        }
+        rule.waitForIdle()
+        assertEquals("Nothing moves yet", emptyList<String>(), calls)
+        rule.onNodeWithText("+", substring = true).assertExists()
+        rule.onRoot().performTouchInput { up() }
+        rule.waitForIdle()
+
+        val target = calls.single().removePrefix("seek ").toLong()
+        // Half the width is about a minute.
+        assertTrue("$target", target in 815_000..829_000)
+    }
+
+    @Test
+    fun aDragTheSystemTakesOverDoesNotSeek() {
+        showPaused()
+        rule.onRoot().performTouchInput {
+            down(Offset(width * 0.3f, height * 0.3f))
+            repeat(5) { moveBy(Offset(width * 0.05f, 0f)) }
+            cancel()
+        }
+        rule.waitForIdle()
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    @Test
+    fun screenEdgesBelongToTheSystem() {
+        showPaused()
+        rule.onRoot().performTouchInput { swipe(Offset(4f, height * 0.3f), Offset(width * 0.5f, height * 0.3f)) }
+        rule.onRoot().performTouchInput { swipe(Offset(width * 0.7f, 4f), Offset(width * 0.7f, height * 0.6f)) }
+        assertEquals(emptyList<String>(), calls)
+        assertEquals(0.5f, levels.volume)
+    }
+
+    @Test
+    fun doubleTapSkips() {
+        showPaused()
+        rule.onRoot().performTouchInput { doubleClick(Offset(width * 0.1f, height * 0.3f)) }
+        rule.onRoot().performTouchInput { doubleClick(Offset(width * 0.9f, height * 0.3f)) }
+        assertEquals(listOf("back", "forward"), calls)
+    }
+
+    @Test
+    fun lockIgnoresGesturesUntilUnlocked() {
+        showPaused()
+        rule.onNodeWithText("Kunci layar").performClick()
+        rule.onNodeWithContentDescription("Putar").assertDoesNotExist()
+        rule.onRoot().performTouchInput { doubleClick(Offset(width * 0.9f, height * 0.3f)) }
+        rule.onRoot().performTouchInput { swipe(Offset(width * 0.25f, height * 0.7f), Offset(width * 0.25f, height * 0.4f)) }
+        assertEquals(emptyList<String>(), calls)
+        assertEquals(0.5f, levels.brightness)
+
+        rule.onRoot().performTouchInput { click(Offset(width * 0.5f, height * 0.3f)) }
+        rule.onNodeWithText("Buka kunci").performClick()
+        rule.onNodeWithContentDescription("Putar").assertIsDisplayed()
+    }
+
+    @Test
+    fun levelsWorkWithoutGestures() {
+        showPaused()
+        rule.onNodeWithContentDescription("Kecerahan").performSemanticsAction(SemanticsActions.SetProgress) { it(0.2f) }
+        rule.onNodeWithContentDescription("Volume").performSemanticsAction(SemanticsActions.SetProgress) { it(0.9f) }
+        assertEquals(0.2f, levels.brightness)
+        assertEquals(0.9f, levels.volume)
+    }
+
+    @Test
+    fun panelListsOnlyWhatExists() {
+        tracks = TrackOptions(
+            qualities = listOf(QualityOption("a", 1080, null), QualityOption("b", 360, null)),
+            audio = listOf(AudioOption("x", null, "id", 2), AudioOption("y", null, "en", 6)),
+            selectedAudio = "x",
+        )
+        showPaused()
+        rule.onNodeWithContentDescription("Pengaturan putar").performClick()
+        rule.onNodeWithText("Otomatis").assertIsSelected()
+        rule.onNodeWithText("360p").performClick()
+        rule.onNodeWithText("Audio").performClick()
+        rule.onNodeWithText("Indonesia").assertIsSelected()
+        rule.onNodeWithText("5.1").assertExists()
+        rule.onNodeWithText("Inggris").performClick()
+        assertEquals(listOf("quality b", "audio y"), calls)
+
+        tracks = TrackOptions(qualities = listOf(QualityOption("a", 1080, null)))
+        rule.onNodeWithText("Kualitas").assertDoesNotExist()
+        rule.onNodeWithText("Mati").assertIsSelected()
+        rule.onNodeWithText("Pilih file dari HP").assertExists()
+
+        rule.onNodeWithContentDescription("Tutup").performClick()
+        rule.onNodeWithContentDescription("Putar").assertIsDisplayed()
+    }
+
+    @Test
+    fun speedMenu() {
+        showPaused()
+        rule.onNodeWithContentDescription("Kecepatan 1x").performClick()
+        rule.onNodeWithText("1,25x").performClick()
+        assertEquals(listOf("speed 1.25"), calls)
+    }
+
+    @Test
+    fun smallWindowHasNoControls() {
+        small = true
+        showPaused()
+        rule.onNodeWithContentDescription("Putar").assertDoesNotExist()
+        rule.onNodeWithText("Camping").assertDoesNotExist()
+    }
+
+    private fun showPaused() {
+        playback = playback.copy(isPlaying = false, playRequested = false)
+        show()
+    }
+
     private fun show() {
         rule.mainClock.autoAdvance = !playback.isPlaying && playback.status != PlaybackStatus.Loading
         rule.setContent {
             PlayerScreen(
-                uiState = PlayerUiState(title = "Camping", playback = playback),
-                actions = PlayerActions(onRetry = { retries++ }),
+                uiState = PlayerUiState(title = "Camping", playback = playback, tracks = tracks),
+                actions = PlayerActions(
+                    onRetry = { retries++ },
+                    onSkipBack = { calls += "back" },
+                    onSkipForward = { calls += "forward" },
+                    onSeek = { calls += "seek $it" },
+                    onSpeed = { calls += "speed $it" },
+                    onSelectQuality = { calls += "quality $it" },
+                    onSelectAudio = { calls += "audio $it" },
+                ),
+                levels = levels,
+                inPictureInPicture = small,
                 video = {},
             )
         }

@@ -4,9 +4,9 @@
 |---|---|---|---|
 | 01 Foundation | done | 2026-12-31 | Tested on a phone by the user |
 | 02 Core player | done | 2026-12-31 | Tested on a phone by the user. Unit tests play real MP4 and HLS files through the service with simulated codecs |
-| 03 Local library | built, phone test pending | 2026-12-31 | Build, lint, and unit tests pass. Tests use a fake MediaStore |
-| 04 Online | built, phone test pending | 2026-12-31 | Build, lint, and unit tests pass. Tests check headers against a real local HTTP server |
-| 05 Full player | todo | | |
+| 03 Local library | done | 2026-12-31 | Tested on a phone by the user. Unit tests use a fake MediaStore |
+| 04 Online | done | 2026-12-31 | Tested on a phone by the user. Unit tests check headers against a real local HTTP server |
+| 05 Full player | built, phone test pending | 2026-12-31 | Build, lint, and unit tests pass. Tracks are tested with a real multi-quality HLS stream and simulated codecs. PiP cannot be tested here |
 | 06 Release | todo | | |
 | 07 Download | later | | |
 
@@ -27,7 +27,6 @@
 - Media3 logging is off in every build, because its messages can contain stream URLs
 - The HTTP status is read from the error message: `MediaController` drops everything else. `PlaybackErrorTest` guards this on upgrades
 - Custom headers live in the request metadata of one media item, and every item with headers gets its own data source. They go to playlists, segments, and keys, also after a redirect to another server
-- Speed, PiP, settings, lock, brightness, and volume from the mockup are left out until Phase 05
 - Robolectric was added for tests only, to check navigation without a device
 - Coil was added for thumbnails and DataStore for the sort choice.
 - Thumbnails come from the system, which also caches them on disk. Coil only keeps them in memory, so `coil-video` is not needed
@@ -43,11 +42,26 @@
 - The list shows links without their query, because it can hold a token. Copied links are marked as sensitive
 - The whole database is excluded from cloud backup. A direct transfer to a new phone still copies it
 - The temporary link tester on Setelan is gone, the Online screen replaces it
+- `media3-ui` was added for one class, `SubtitleView`: the Compose module has nothing that draws subtitles
+- Subtitle files from the phone are parsed with Media3 and drawn over the video by position. Adding them to the media item would reload the video. The content decides the format, because file managers rarely know subtitle types. Files that are not UTF-8 or UTF-16 are read as Windows-1252
+- A subtitle next to the video is picked up by itself only on Android 9 and below. From Android 10 apps cannot see such files without full storage access
+- Subtitles without a place of their own follow the position setting, also in VTT and ASS. Colors and fonts from the file are ignored, so text is always white with a dark outline
+- Qualities with the same number of lines are one choice, and the player still switches between their bitrates. Only tracks the phone supports are listed
+- Speed and track choices last for the video or queue that is open. Subtitle size and position count for every video
+- Brightness belongs to the player window, so Android drops it when the player closes. Volume is the media volume of the phone
+- Drags that start within 24 dp of a screen edge, or in the system gesture area when it is larger, are ignored. A full-width drag seeks two minutes, or the whole video when it is shorter
+- Brightness, volume, skipping, seeking, and locking all have a control on screen, so TalkBack does not need gestures
+- Automatic picture in picture is on by default. Closing the small window closes the video, also with background audio on
+- The file picker pauses the video and does not open the small window
+- Media3 writes some languages as macrolanguages, such as `ms-ind` for Indonesian. These are mapped back, otherwise Indonesian shows as Malay
 - Font and icon licenses ship in `assets/licenses`
 
 ## Known issues
 
-- Phase 03 still needs a check on a real phone: the permission dialogs, thumbnails, deletion, sharing, first load time, and scrolling with many videos
-- Phase 04 still needs a check on a real phone: real streams with and without headers, sharing from other apps, pasting, the keyboard, and links after an app restart
+- Phase 05 still needs a check on a real phone: gestures next to the system back gesture, brightness, volume, picture in picture, background audio with calls and headphones, the notification, real subtitles, and TalkBack
+- ASS and SSA are read with Media3's parser, which shows them as plain text. Lines keep a position from `\pos`, `\move` (its end point), and `\an`. Fonts, colors, karaoke, animation, drawings, and other effects are lost. Old SSA files (`[V4 Styles]`) are read without their styles
+- Image subtitles inside a video, such as PGS from Blu-ray, keep their own size and place
+- With background audio off, playback pauses when the app is left, but the play button in the notification still starts the sound, because that is an explicit choice
+- The notification opens the app where it was. A video that came from a file manager may be in another task, so there it can open the library instead
 - After the system closes the app, the player comes back to the same video but without the rest of its queue
 - Debug APKs from a new cloud container have a new signing key, so the old debug app must be uninstalled first

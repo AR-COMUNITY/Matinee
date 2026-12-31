@@ -57,6 +57,8 @@ class PlaybackService : MediaSessionService() {
             .setMediaSourceFactory(ItemMediaSourceFactory(this))
             .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ true)
             .setHandleAudioBecomingNoisy(true)
+            // Background audio has to keep running while the screen is off.
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .setSeekBackIncrementMs(SKIP_MS)
             .setSeekForwardIncrementMs(SKIP_MS)
             .build()

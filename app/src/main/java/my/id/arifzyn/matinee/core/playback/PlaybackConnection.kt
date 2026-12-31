@@ -43,6 +43,9 @@ class PlaybackConnection @Inject constructor(@param:ApplicationContext private v
     private val _state = MutableStateFlow(PlaybackState())
     val state: StateFlow<PlaybackState> = _state.asStateFlow()
 
+    private val _tracks = MutableStateFlow(TrackOptions())
+    val tracks: StateFlow<TrackOptions> = _tracks.asStateFlow()
+
     /** Loads [queue] and starts with [item], which must be part of it. */
     fun open(
         item: PlayableItem,
@@ -70,6 +73,10 @@ class PlaybackConnection @Inject constructor(@param:ApplicationContext private v
         _player.value?.let(Util::handlePlayPauseButtonAction)
     }
 
+    fun play() {
+        _player.value?.play()
+    }
+
     fun pause() {
         pending = pending?.copy(playWhenReady = false)
         _player.value?.pause()
@@ -93,6 +100,30 @@ class PlaybackConnection @Inject constructor(@param:ApplicationContext private v
 
     fun seekTo(positionMs: Long) {
         _player.value?.seekTo(positionMs)
+    }
+
+    /** Keeps the pitch of voices. */
+    fun setSpeed(speed: Float) {
+        _player.value?.setPlaybackSpeed(speed)
+    }
+
+    /** Null follows the connection. */
+    fun selectQuality(id: String?) {
+        _player.value?.selectQuality(id)
+    }
+
+    fun selectAudio(id: String) {
+        _player.value?.selectAudio(id)
+    }
+
+    /** Null turns subtitles from the video off. */
+    fun selectSubtitle(id: String?) {
+        _player.value?.selectSubtitle(id)
+    }
+
+    /** Lets the player choose the tracks itself again. */
+    fun resetTracks() {
+        _player.value?.resetTrackChoices()
     }
 
     /** Loads again from the position where playback failed. */
@@ -148,6 +179,7 @@ class PlaybackConnection @Inject constructor(@param:ApplicationContext private v
         pending?.let { controller.load(it) }
         pending = null
         publish()
+        publishTracks()
     }
 
     private fun onServiceGone(controller: MediaController) {
@@ -157,9 +189,13 @@ class PlaybackConnection @Inject constructor(@param:ApplicationContext private v
         controllerFuture = null
         ticker?.cancel()
         _state.value = PlaybackState()
+        _tracks.value = TrackOptions()
     }
 
     private fun Player.load(request: Request) {
+        // Speed and tracks were chosen for the video before.
+        setPlaybackSpeed(1f)
+        resetTrackChoices()
         setMediaItems(
             request.queue.map(PlayableItem::toMediaItem),
             request.queue.indexOfFirst { it.id == request.item.id }.coerceAtLeast(0),
@@ -170,7 +206,16 @@ class PlaybackConnection @Inject constructor(@param:ApplicationContext private v
     }
 
     private val listener = object : Player.Listener {
-        override fun onEvents(player: Player, events: Player.Events) = publish()
+        override fun onEvents(player: Player, events: Player.Events) {
+            publish()
+            if (events.containsAny(
+                    Player.EVENT_TRACKS_CHANGED,
+                    Player.EVENT_TRACK_SELECTION_PARAMETERS_CHANGED,
+                )
+            ) {
+                publishTracks()
+            }
+        }
 
         override fun onTracksChanged(tracks: Tracks) {
             _player.value?.let { if (it.hasUnsupportedVideo()) it.pause() }
@@ -181,6 +226,10 @@ class PlaybackConnection @Inject constructor(@param:ApplicationContext private v
         val player = _player.value ?: return
         _state.value = player.toPlaybackState()
         updateTicker(active = player.isPlaying || player.isLoading)
+    }
+
+    private fun publishTracks() {
+        _player.value?.let { _tracks.value = it.toTrackOptions() }
     }
 
     /** The player reports no events for its position, so read it regularly while it can change. */

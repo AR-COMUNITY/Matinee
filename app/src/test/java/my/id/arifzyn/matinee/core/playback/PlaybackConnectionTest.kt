@@ -8,7 +8,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.test.utils.robolectric.ShadowMediaCodecConfig
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
-import java.util.concurrent.TimeUnit
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -37,15 +36,7 @@ class PlaybackConnectionTest {
 
     @Before
     fun setUp() {
-        // Robolectric does not start bound services by itself.
-        service = Robolectric.buildService(PlaybackService::class.java).create()
-        val binder = service.get().onBind(
-            android.content.Intent(androidx.media3.session.MediaSessionService.SERVICE_INTERFACE),
-        )
-        shadowOf(context as android.app.Application).setComponentNameAndServiceForBindService(
-            android.content.ComponentName(context, PlaybackService::class.java),
-            binder,
-        )
+        service = startPlaybackService(context)
         connection = PlaybackConnection(context)
     }
 
@@ -168,6 +159,65 @@ class PlaybackConnectionTest {
     }
 
     @Test
+    fun listsWhatTheStreamOffers() {
+        connection.open(item(server.url("master.m3u8"), SourceType.Hls), playWhenReady = false)
+        awaitTracks { it.qualities.isNotEmpty() && it.subtitles.isNotEmpty() }
+
+        val tracks = connection.tracks.value
+        assertEquals("Same size, other bitrate is one choice", listOf(360, 180), tracks.qualities.map { it.lines })
+        assertEquals(null, tracks.selectedQuality)
+        assertEquals(listOf("id" to 2, "en" to 6), tracks.audio.map { it.language to it.channels })
+        assertEquals(tracks.audio.first().id, tracks.selectedAudio)
+        assertEquals(listOf("id" to "VTT"), tracks.subtitles.map { it.language to it.format })
+        assertEquals(null, tracks.selectedSubtitle)
+    }
+
+    @Test
+    fun aStreamWithoutSubtitlesListsNone() {
+        connection.open(item(server.url("index.m3u8"), SourceType.Hls), playWhenReady = false)
+        awaitTracks { it.audio.isNotEmpty() }
+        assertEquals(emptyList<SubtitleOption>(), connection.tracks.value.subtitles)
+    }
+
+    @Test
+    fun changingTracksKeepsThePosition() {
+        connection.open(
+            item(server.url("master.m3u8"), SourceType.Hls),
+            positionMs = 5_000,
+            playWhenReady = false,
+        )
+        awaitState { it.status == PlaybackStatus.Ready }
+        awaitTracks { it.qualities.isNotEmpty() }
+        val tracks = connection.tracks.value
+
+        connection.selectQuality(tracks.qualities.last().id)
+        connection.selectAudio(tracks.audio.last().id)
+        connection.selectSubtitle(tracks.subtitles.single().id)
+        awaitTracks {
+            it.selectedQuality == tracks.qualities.last().id &&
+                it.selectedAudio == tracks.audio.last().id &&
+                it.selectedSubtitle == tracks.subtitles.single().id
+        }
+        awaitState { it.status == PlaybackStatus.Ready }
+        assertEquals(5_000L, connection.state.value.positionMs)
+
+        connection.selectSubtitle(null)
+        connection.selectQuality(null)
+        awaitTracks { it.selectedSubtitle == null && it.selectedQuality == null }
+    }
+
+    @Test
+    fun speedBelongsToOneVideo() {
+        connection.open(item(server.url("clip.mp4"), SourceType.Mp4))
+        awaitState { it.isPlaying }
+        connection.setSpeed(1.5f)
+        awaitState { it.speed == 1.5f }
+
+        connection.open(item(server.url("clip.mp4?n=2"), SourceType.Mp4))
+        awaitState { it.speed == 1f && it.isPlaying }
+    }
+
+    @Test
     fun stopUnloadsTheVideo() {
         val item = item(server.url("clip.mp4"), SourceType.Mp4)
         connection.open(item)
@@ -182,12 +232,9 @@ class PlaybackConnectionTest {
     private fun item(url: String, type: SourceType) =
         PlayableItem(id = url, title = "Tes", uri = Uri.parse(url), sourceType = type)
 
-    private fun awaitState(condition: (PlaybackState) -> Boolean) {
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15)
-        while (!condition(connection.state.value)) {
-            check(System.nanoTime() < deadline) { "Timed out in ${connection.state.value}" }
-            shadowOf(Looper.getMainLooper()).idleFor(20, TimeUnit.MILLISECONDS)
-            Thread.sleep(2)
-        }
-    }
+    private fun awaitState(condition: (PlaybackState) -> Boolean) =
+        awaitOnMain({ connection.state.value.toString() }) { condition(connection.state.value) }
+
+    private fun awaitTracks(condition: (TrackOptions) -> Boolean) =
+        awaitOnMain({ connection.tracks.value.toString() }) { condition(connection.tracks.value) }
 }
