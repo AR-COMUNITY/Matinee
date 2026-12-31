@@ -10,7 +10,7 @@
 | 06 Release | done | 2026-12-31 | Tested on a phone by the user. The user still has to create the release key |
 | 07 Download | done | 2026-12-31 | Tested on a phone by the user. Unit tests download real MP4 and HLS files from a local server and play them with the server off |
 | 08 Backup | done | 2026-12-31 | Added after the kit, at the user's request. Tested on a phone by the user |
-| 09 Player comfort | built, phone test pending | 2026-12-31 | Added after the kit, at the user's request. Build, lint, and unit tests pass. Not yet tested on a phone |
+| 09 Player comfort | done | 2026-12-31 | Added after the kit, at the user's request. Build, lint, and unit tests pass. Tested on a phone by the user |
 
 ## Decisions
 
@@ -98,7 +98,6 @@
 
 ## Known issues
 
-- Phase 09 still needs a check on a real phone: the timer with the screen off, moved subtitles in a stream and in a file, and holding for 2x on a slow phone
 - When subtitles from the video come later, the lines right after a jump are missing for as long as they were moved. Subtitles from a file do not have this
 - When subtitles from a stream come earlier, lines that are not loaded yet appear once they are
 - Videos that were opened from another app, and videos that were renamed or changed since the backup, are not found again
