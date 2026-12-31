@@ -196,6 +196,51 @@
     <string name="settings_history">Riwayat tontonan</string>
     <string name="settings_history_description">Lihat, hapus, atau jeda</string>
 
+    <string name="backup_section">Cadangan</string>
+    <string name="backup_save">Cadangkan data</string>
+    <string name="backup_save_description">Simpan link, riwayat, dan favorit ke file</string>
+    <string name="backup_restore">Pulihkan data</string>
+    <string name="backup_restore_description">Ambil lagi dari file cadangan</string>
+    <string name="backup_file_name" translatable="false">matinee-cadangan-%1$s.json</string>
+    <string name="backup_summary">%1$d link, %2$d riwayat, %3$d favorit</string>
+    <string name="backup_working">Sebentar, sedang diproses</string>
+    <string name="backup_nothing">Belum ada link, riwayat, atau favorit yang bisa dicadangkan.</string>
+    <plurals name="backup_left_out">
+        <item quantity="other">%1$d video tidak ikut karena filenya tidak ditemukan di HP ini.</item>
+    </plurals>
+    <string name="backup_without_downloads">File unduhan dan setelan tidak ikut.</string>
+    <string name="backup_password">Sandi (boleh kosong)</string>
+    <string name="backup_password_repeat">Ulangi sandi</string>
+    <string name="backup_password_differs">Kedua sandi belum sama.</string>
+    <string name="backup_password_short">Pakai minimal %1$d karakter.</string>
+    <string name="backup_password_hint">Ingat sandi ini. Kalau lupa, file cadangan tidak bisa dibuka lagi.</string>
+    <string name="backup_unprotected">Tanpa sandi, siapa pun yang membuka file ini bisa membaca link, token, dan header kamu.</string>
+    <string name="backup_choose_place">Pilih lokasi</string>
+    <string name="backup_saved_title">Cadangan tersimpan</string>
+    <string name="backup_saved_message">Simpan file ini di luar HP, misalnya di komputer, supaya tetap ada kalau HP hilang atau rusak.</string>
+    <string name="backup_locked_title">Cadangan ini memakai sandi</string>
+    <string name="backup_password_enter">Sandi</string>
+    <string name="backup_password_wrong">Sandi salah, atau file ini rusak.</string>
+    <string name="backup_unlock">Buka</string>
+    <string name="backup_restore_confirm">Pulihkan</string>
+    <string name="backup_created">Dibuat %1$s</string>
+    <string name="backup_merge">Isinya ditambahkan ke data yang ada, dan tidak ada yang dihapus. Kalau video yang sama ada di keduanya, posisi terbaru yang dipakai.</string>
+    <string name="backup_needs_access">Setelah ini Android meminta akses video. Matinee memakainya untuk menemukan lagi video di HP ini.</string>
+    <string name="backup_restored_title">Data dipulihkan</string>
+    <string name="backup_added">Ditambahkan: %1$s.</string>
+    <string name="backup_nothing_new">Tidak ada data baru yang ditambahkan.</string>
+    <plurals name="backup_missing">
+        <item quantity="other">%1$d video tidak ditemukan di HP ini.</item>
+    </plurals>
+    <string name="backup_missing_hint">Salin videonya ke HP dengan nama yang sama, lalu pulihkan lagi.</string>
+    <string name="backup_missing_access">Matinee tidak punya akses ke semua video. Beri akses di setelan Android, lalu pulihkan lagi.</string>
+    <string name="backup_failed_title">Tidak berhasil</string>
+    <string name="backup_error_not_saved">File cadangan gagal disimpan. Coba lagi, atau pilih lokasi lain.</string>
+    <string name="backup_error_not_opened">File ini tidak bisa dibuka. Coba lagi, atau salin dulu filenya ke HP.</string>
+    <string name="backup_error_not_a_backup">File ini bukan cadangan Matinee, atau isinya rusak.</string>
+    <string name="backup_error_too_new">Cadangan ini dibuat dengan versi Matinee yang lebih baru. Perbarui aplikasinya dulu.</string>
+    <string name="backup_error_not_restored">Data gagal dipulihkan. Tidak ada yang berubah. Pastikan penyimpanan HP tidak penuh.</string>
+    <string name="backup_error_no_picker">HP ini tidak punya aplikasi untuk memilih file.</string>
     <string name="settings_player">Pemutar</string>
     <string name="settings_subtitle">Subtitle</string>
     <string name="settings_about">Tentang</string>

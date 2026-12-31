@@ -7,6 +7,7 @@ Pemutar video Android untuk file di HP dan link online (HLS dan MP4). Tanpa akun
 - **Video di HP:** daftar terbaru, folder, favorit, pencarian, dan urutan
 - **Link online:** tempel atau bagikan link, tambah header khusus, simpan untuk nanti
 - **Unduhan:** simpan video MP4 dan HLS dari link untuk ditonton tanpa internet, dengan pilihan kualitas, audio, dan subtitle
+- **Cadangan:** simpan link, riwayat, dan favorit ke file, dengan sandi kalau mau, lalu pulihkan lagi
 - **Lanjut nonton:** posisi terakhir diingat, dengan pilihan mulai dari awal
 - **Pemutar:** gestur, kunci layar, kecepatan 0,5x sampai 2x, pilihan kualitas, audio, dan subtitle
 - **Subtitle dari file:** SRT, VTT, dan ASS (ASS tampil sebagai teks biasa)
@@ -58,6 +59,7 @@ Tanpa langkah ini, APK rilis tidak ditandatangani dan tidak bisa dipasang.
 Semua data tetap di HP kamu:
 
 - Riwayat, posisi terakhir, favorit, link tersimpan, dan header disimpan di database aplikasi. Database ini tidak ikut cadangan cloud, tapi ikut kalau kamu memindahkan data langsung ke HP baru.
+- File cadangan hanya dibuat saat kamu memintanya, di tempat yang kamu pilih. Isinya termasuk link, token, dan header, jadi pakai sandi kalau filenya disimpan di tempat yang bisa dibuka orang lain. Sandi yang lupa tidak bisa dipulihkan.
 - Unduhan disimpan di folder pribadi aplikasi dan tidak muncul di galeri. Unduhan, link, dan header-nya tidak ikut cadangan cloud maupun pemindahan ke HP baru, dan hilang kalau aplikasi dihapus.
 - Setelan seperti ukuran subtitle bisa ikut cadangan Android.
 - Matinee tidak punya server dan tidak mengirim data pemakaian.

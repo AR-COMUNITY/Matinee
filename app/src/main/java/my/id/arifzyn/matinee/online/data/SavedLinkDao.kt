@@ -12,6 +12,9 @@ interface SavedLinkDao {
     @Query("SELECT * FROM saved_links ORDER BY dateAddedMs DESC, id DESC")
     fun all(): Flow<List<SavedLink>>
 
+    @Query("SELECT * FROM saved_links ORDER BY dateAddedMs, id")
+    suspend fun list(): List<SavedLink>
+
     /** Adds a link, or replaces the one with the same ID. */
     @Upsert
     suspend fun save(link: SavedLink)

@@ -9,6 +9,7 @@
 | 05 Full player | done | 2026-12-31 | Tested on a phone by the user. Unit tests use a real multi-quality HLS stream and simulated codecs |
 | 06 Release | done | 2026-12-31 | Tested on a phone by the user. The user still has to create the release key |
 | 07 Download | done | 2026-12-31 | Tested on a phone by the user. Unit tests download real MP4 and HLS files from a local server and play them with the server off |
+| 08 Backup | built, phone test pending | 2026-12-31 | Added after the kit, at the user's request. Build, lint, and unit tests pass. The file picker and a real reinstall have not been tested |
 
 ## Decisions
 
@@ -80,9 +81,18 @@
 - Plain AES-128 HLS can be downloaded, because the player opens it without a license. SAMPLE-AES and every DRM key format are refused
 - Pausing, failing, and finishing each leave their own notification, because the running one disappears with the service
 - `DESIGN.md` does not mention Unduh. It is a secondary button under Putar and Simpan, and the list opens from the Online screen. Its progress line is off-white, because the accent is kept for playback
+- A backup is one JSON file. With a password its content is encrypted with AES-256-GCM, and the key comes from PBKDF2 with SHA-256 and 600,000 rounds. These are part of Android, so no library was added
+- The password is optional, because losing it loses the backup. Without one the dialog warns first
+- If Android closes the app while the file picker is open, nothing is written, because the password is gone and the file would be readable
+- Restoring only adds. Links count as the same when the URL and the headers match. Of two history entries the later one stays. Everything is written in one transaction
+- Videos on the phone are found again by name and size. Their MediaStore IDs alone could point to another video on another phone
+- Entries in a backup pass the same link and header checks as typed ones, so an edited file cannot make the app open its own files
+- Settings are not part of a backup. Android keeps those in its own backup
 
 ## Known issues
 
+- Phase 08 still needs a check on a real phone: saving to the phone and to a cloud folder, and restoring after the app was removed
+- Videos that were opened from another app, and videos that were renamed or changed since the backup, are not found again
 - After the phone restarts, or after Android stops the service, downloads continue when Matinee is opened. Android 15 and above allow about six hours per day in the background
 - A link that expired cannot be replaced inside a download. A new link starts a new download
 - An MP4 with DRM is only recognized when the protection is described in its first 64 KB. Otherwise it downloads and then does not play

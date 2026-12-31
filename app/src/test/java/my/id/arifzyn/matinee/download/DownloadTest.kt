@@ -239,7 +239,8 @@ class DownloadTest {
     fun continuesAfterTheAppWasClosed() {
         server.held += "seg2.ts"
         download(item("index.m3u8", SourceType.Hls))
-        await { usedOnDisk() > 80_000 && list?.size == 1 }
+        // Once the last request has arrived, it cannot be counted again below.
+        await { usedOnDisk() > 80_000 && server.requests.any { it.path == "seg2.ts" } }
         downloads.manager.release()
         cache.release()
         server.held.clear()

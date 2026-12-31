@@ -22,8 +22,10 @@ data class Video(
 ) {
     val title: String = fileName.substringBeforeLast('.').ifBlank { fileName }
 
-    val uri: Uri get() = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
+    val uri: Uri get() = videoUri(id)
 }
+
+fun videoUri(id: Long): Uri = ContentUris.withAppendedId(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, id)
 
 data class VideoFolder(val id: String, val name: String, val videoCount: Int, val cover: Video)
 

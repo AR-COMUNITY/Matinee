@@ -11,9 +11,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.Text
@@ -46,6 +48,8 @@ fun MatineeTextField(
     onKeyboardAction: KeyboardActionHandler? = null,
     containerColor: Color = MatineeTheme.colors.surface,
     trailing: (@Composable () -> Unit)? = null,
+    /** Hides the text, for passwords. Brings its own keyboard options. */
+    secure: Boolean = false,
 ) {
     val colors = MatineeTheme.colors
     val typography = MatineeTheme.typography
@@ -62,49 +66,65 @@ fun MatineeTextField(
                 modifier = Modifier.semantics { hideFromAccessibility() },
             )
         }
-        BasicTextField(
-            state = state,
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics {
-                    contentDescription = label
-                    if (errorText != null) error(errorText)
-                },
-            textStyle = typography.rowTitle.copy(color = colors.textPrimary),
-            lineLimits = TextFieldLineLimits.SingleLine,
-            cursorBrush = SolidColor(colors.textPrimary),
-            keyboardOptions = keyboardOptions,
-            onKeyboardAction = onKeyboardAction,
-            interactionSource = interactionSource,
-            decorator = { innerTextField ->
-                Row(
-                    modifier = Modifier
-                        .background(containerColor, MatineeTheme.shapes.control)
-                        .border(
-                            width = 1.dp,
-                            color = if (focused) colors.textSecondary else Color.Transparent,
-                            shape = MatineeTheme.shapes.control,
+        val decorator = TextFieldDecorator { innerTextField ->
+            Row(
+                modifier = Modifier
+                    .background(containerColor, MatineeTheme.shapes.control)
+                    .border(
+                        width = 1.dp,
+                        color = if (focused) colors.textSecondary else Color.Transparent,
+                        shape = MatineeTheme.shapes.control,
+                    )
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    if (state.text.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            style = typography.rowTitle,
+                            color = colors.textSecondary,
+                            maxLines = 1,
                         )
-                        .heightIn(min = 56.dp)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        if (state.text.isEmpty()) {
-                            Text(
-                                text = placeholder,
-                                style = typography.rowTitle,
-                                color = colors.textSecondary,
-                                maxLines = 1,
-                            )
-                        }
-                        innerTextField()
                     }
-                    trailing?.invoke()
+                    innerTextField()
                 }
-            },
-        )
+                trailing?.invoke()
+            }
+        }
+        val fieldModifier = Modifier
+            .fillMaxWidth()
+            .semantics {
+                contentDescription = label
+                if (errorText != null) error(errorText)
+            }
+        val textStyle = typography.rowTitle.copy(color = colors.textPrimary)
+        val cursorBrush = SolidColor(colors.textPrimary)
+        if (secure) {
+            BasicSecureTextField(
+                state = state,
+                modifier = fieldModifier,
+                textStyle = textStyle,
+                cursorBrush = cursorBrush,
+                onKeyboardAction = onKeyboardAction,
+                interactionSource = interactionSource,
+                decorator = decorator,
+            )
+        } else {
+            BasicTextField(
+                state = state,
+                modifier = fieldModifier,
+                textStyle = textStyle,
+                lineLimits = TextFieldLineLimits.SingleLine,
+                cursorBrush = cursorBrush,
+                keyboardOptions = keyboardOptions,
+                onKeyboardAction = onKeyboardAction,
+                interactionSource = interactionSource,
+                decorator = decorator,
+            )
+        }
         if (errorText != null) {
             Text(
                 text = errorText,

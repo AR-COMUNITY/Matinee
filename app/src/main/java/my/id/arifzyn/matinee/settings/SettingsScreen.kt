@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import my.id.arifzyn.matinee.R
+import my.id.arifzyn.matinee.backup.BackupViewModel
+import my.id.arifzyn.matinee.backup.rememberBackup
 import my.id.arifzyn.matinee.core.app.needsNotificationPermission
 import my.id.arifzyn.matinee.core.components.LinkRow
 import my.id.arifzyn.matinee.core.components.PercentRow
@@ -41,14 +43,22 @@ data class SettingsActions(
     val onSubtitleSize: (Int) -> Unit = {},
     val onSubtitlePosition: (Int) -> Unit = {},
     val onOpenHistory: () -> Unit = {},
+    val onBackup: () -> Unit = {},
+    val onRestore: () -> Unit = {},
 )
 
 @Composable
-fun SettingsRoute(onOpenHistory: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsRoute(
+    onOpenHistory: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+    backupViewModel: BackupViewModel = hiltViewModel(),
+) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // Sound plays without the permission too. Only the notification can be missing.
     val notifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+
+    val backup = rememberBackup(backupViewModel)
 
     SettingsScreen(
         uiState = uiState,
@@ -67,6 +77,8 @@ fun SettingsRoute(onOpenHistory: () -> Unit, viewModel: SettingsViewModel = hilt
             onSubtitleSize = viewModel::setSubtitleSize,
             onSubtitlePosition = viewModel::setSubtitlePosition,
             onOpenHistory = onOpenHistory,
+            onBackup = backup.onBackup,
+            onRestore = backup.onRestore,
         ),
     )
 }
@@ -88,6 +100,17 @@ fun SettingsScreen(
             title = stringResource(R.string.settings_history),
             description = stringResource(R.string.settings_history_description),
             onClick = actions.onOpenHistory,
+        )
+        SectionTitle(stringResource(R.string.backup_section))
+        LinkRow(
+            title = stringResource(R.string.backup_save),
+            description = stringResource(R.string.backup_save_description),
+            onClick = actions.onBackup,
+        )
+        LinkRow(
+            title = stringResource(R.string.backup_restore),
+            description = stringResource(R.string.backup_restore_description),
+            onClick = actions.onRestore,
         )
         SectionTitle(stringResource(R.string.settings_about))
         Column(

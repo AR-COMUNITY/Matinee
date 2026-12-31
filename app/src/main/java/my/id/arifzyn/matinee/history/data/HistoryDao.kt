@@ -11,6 +11,9 @@ interface HistoryDao {
     @Query("SELECT * FROM history ORDER BY watchedAtMs DESC")
     fun all(): Flow<List<WatchedVideo>>
 
+    @Query("SELECT * FROM history")
+    suspend fun list(): List<WatchedVideo>
+
     /** Videos that can be continued, the latest first. */
     @Query("SELECT * FROM history WHERE positionMs > 0 ORDER BY watchedAtMs DESC LIMIT :limit")
     fun unfinished(limit: Int): Flow<List<WatchedVideo>>

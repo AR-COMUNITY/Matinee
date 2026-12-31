@@ -19,11 +19,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import java.time.Instant
-import java.time.ZoneId
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
-import java.util.Locale
 import my.id.arifzyn.matinee.R
 import my.id.arifzyn.matinee.core.components.EmptyState
 import my.id.arifzyn.matinee.core.components.ErrorState
@@ -32,6 +27,7 @@ import my.id.arifzyn.matinee.core.components.MatineeDialog
 import my.id.arifzyn.matinee.core.components.MatineeIconButton
 import my.id.arifzyn.matinee.core.components.SubScreenHeader
 import my.id.arifzyn.matinee.core.components.SwitchRow
+import my.id.arifzyn.matinee.core.format.formatDate
 import my.id.arifzyn.matinee.core.format.formatTime
 import my.id.arifzyn.matinee.core.playback.SourceType
 import my.id.arifzyn.matinee.core.theme.MatineeTheme
@@ -166,9 +162,3 @@ private fun WatchedVideo.meta(): String {
         else -> date
     }
 }
-
-private fun formatDate(epochMs: Long): String = DateTimeFormatter
-    .ofLocalizedDate(FormatStyle.MEDIUM)
-    .withLocale(Locale.forLanguageTag("id-ID"))
-    .withZone(ZoneId.systemDefault())
-    .format(Instant.ofEpochMilli(epochMs))

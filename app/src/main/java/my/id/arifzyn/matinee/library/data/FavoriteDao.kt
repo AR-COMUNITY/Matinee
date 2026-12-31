@@ -11,6 +11,9 @@ interface FavoriteDao {
     @Query("SELECT videoId FROM favorites")
     fun ids(): Flow<List<Long>>
 
+    @Query("SELECT * FROM favorites")
+    suspend fun list(): List<Favorite>
+
     @Upsert
     suspend fun add(favorite: Favorite)
 

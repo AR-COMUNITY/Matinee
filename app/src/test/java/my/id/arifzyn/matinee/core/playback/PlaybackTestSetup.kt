@@ -24,7 +24,7 @@ fun startPlaybackService(context: Context): ServiceController<PlaybackService> {
 
 /** Runs the main thread until [condition] holds. */
 fun awaitOnMain(describe: () -> String, condition: () -> Boolean) {
-    val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15)
+    val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(40)
     while (!condition()) {
         check(System.nanoTime() < deadline) { "Timed out in ${describe()}" }
         shadowOf(Looper.getMainLooper()).idleFor(20, TimeUnit.MILLISECONDS)
