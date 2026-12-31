@@ -11,12 +11,15 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import my.id.arifzyn.matinee.history.data.toPlayableItem
 import my.id.arifzyn.matinee.library.data.MediaAccessChecker
+import my.id.arifzyn.matinee.player.PlayerActivity
 
 @Composable
 fun LibraryRoute(onOpenFolder: (String) -> Unit, viewModel: LibraryViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val activity = LocalActivity.current
+    val videoActions = rememberVideoActions()
     val permissions = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions(),
     ) {
@@ -33,7 +36,7 @@ fun LibraryRoute(onOpenFolder: (String) -> Unit, viewModel: LibraryViewModel = h
     LibraryScreen(
         uiState = uiState,
         query = viewModel.query,
-        videoActions = rememberVideoActions(),
+        videoActions = videoActions,
         actions = LibraryActions(
             onAskAccess = { permissions.launch(MediaAccessChecker.permissionsToRequest) },
             onOpenSettings = {
@@ -49,6 +52,16 @@ fun LibraryRoute(onOpenFolder: (String) -> Unit, viewModel: LibraryViewModel = h
             onOpenSearch = viewModel::openSearch,
             onCloseSearch = viewModel::closeSearch,
             onOpenFolder = onOpenFolder,
+            onResume = { watched ->
+                // A video from the list also gets the list as its queue.
+                val list = (uiState.content as? LibraryContent.Ready)?.videos.orEmpty()
+                val video = list.find { it.uri.toString() == watched.id }
+                if (video != null) {
+                    videoActions.onPlay(video, list)
+                } else {
+                    activity?.startActivity(PlayerActivity.intent(activity, watched.toPlayableItem()))
+                }
+            },
         ),
     )
 }

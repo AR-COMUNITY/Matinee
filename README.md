@@ -1,32 +1,70 @@
-# Prompt Kit: Matinee
+# Matinee
 
-App pemutar video lokal dan online (HLS / MP4). Kotlin, Jetpack Compose, Media3.
+Pemutar video Android untuk file di HP dan link online (HLS dan MP4). Tanpa akun, tanpa iklan, tanpa analitik.
 
-## Cara pakai
+## Fitur
 
-1. Buat folder project kosong, lalu salin semua isi kit ini ke dalamnya.
-2. Nama app dan package sudah diisi di `CLAUDE.md`. Kalau mau ganti, lakukan sebelum Phase 01.
-3. Jalankan Claude Code di folder itu, lalu kirim: `Read prompts/01-foundation.md and execute it.`
-4. Setelah selesai, tes di HP pakai daftar "Acceptance" di file phase itu.
-5. Kalau lolos, commit, buka sesi baru, lanjut ke phase berikutnya.
+- **Video di HP:** daftar terbaru, folder, favorit, pencarian, dan urutan
+- **Link online:** tempel atau bagikan link, tambah header khusus, simpan untuk nanti
+- **Lanjut nonton:** posisi terakhir diingat, dengan pilihan mulai dari awal
+- **Pemutar:** gestur, kunci layar, kecepatan 0,5x sampai 2x, pilihan kualitas, audio, dan subtitle
+- **Subtitle dari file:** SRT, VTT, dan ASS (ASS tampil sebagai teks biasa)
+- **Gambar dalam gambar** dan **audio latar belakang**
+- **Riwayat** yang bisa dihapus atau dijeda
 
-Satu phase per sesi. Jangan lompat phase.
+Matinee hanya memutar video tanpa perlindungan DRM dan tidak menyediakan sumber video apa pun.
 
-## Urutan
+## Kebutuhan
 
-| Phase | Isi | Hasil yang bisa dites |
-|---|---|---|
-| 01 | Fondasi, tema, navigasi | App kebuka dengan 3 tab |
-| 02 | Player inti | Bisa muter file, MP4, dan HLS |
-| 03 | Library lokal | Video di HP muncul dan bisa diputar |
-| 04 | Online dan link tersimpan | Tempel link, putar, simpan |
-| 05 | Gesture, track, PiP, background | Player lengkap |
-| 06 | Riwayat, favorit, polish, rilis | APK release |
-| 07 | Download dari URL | Dikerjakan setelah rilis awal |
+- HP dengan Android 8.0 (API 26) atau lebih baru
+- Untuk build: JDK 17 atau lebih baru dan Android SDK 37.2
 
-## Isi
+## Build
 
-- `CLAUDE.md`: konteks dan aturan, dibaca otomatis oleh Claude Code
-- `DESIGN.md`: warna, tipografi, dan aturan tiap layar
-- `PROGRESS.md`: catatan antar sesi, diisi oleh Claude Code
-- `ui-reference/`: screenshot dan sumber HTML mockup
+```
+./gradlew assembleDebug                       # APK untuk mencoba
+./gradlew testDebugUnitTest lintDebug         # tes dan lint
+./gradlew assembleRelease                     # APK rilis
+```
+
+APK ada di `app/build/outputs/apk/`.
+
+### Tanda tangan rilis
+
+Tanpa langkah ini, APK rilis tidak ditandatangani dan tidak bisa dipasang.
+
+1. Buat keystore di komputermu sendiri, di luar folder project. Perintah ini akan menanyakan sandinya:
+
+   ```
+   keytool -genkeypair -v -keystore matinee-release.jks -alias matinee -keyalg RSA -keysize 4096 -validity 10000
+   ```
+
+2. Buat file `keystore.properties` di folder utama project:
+
+   ```
+   storeFile=/lokasi/ke/matinee-release.jks
+   storePassword=...
+   keyAlias=matinee
+   keyPassword=...
+   ```
+
+3. Jalankan `./gradlew assembleRelease`.
+
+`keystore.properties` dan file keystore tidak ikut masuk ke git. **Cadangkan keystore dan sandinya di tempat aman.** Kalau hilang, versi baru tidak bisa dipasang di atas versi lama, dan data di aplikasi ikut hilang saat dipasang ulang.
+
+## Privasi
+
+Semua data tetap di HP kamu:
+
+- Riwayat, posisi terakhir, favorit, link tersimpan, dan header disimpan di database aplikasi. Database ini tidak ikut cadangan cloud, tapi ikut kalau kamu memindahkan data langsung ke HP baru.
+- Setelan seperti ukuran subtitle bisa ikut cadangan Android.
+- Matinee tidak punya server dan tidak mengirim data pemakaian.
+- Koneksi internet hanya dipakai saat kamu memutar atau mengecek link, dan hanya ke server di link itu. Server tersebut bisa melihat alamat IP kamu dan header yang kamu isi.
+- Link `http://` tidak terenkripsi, jadi jaringan yang kamu pakai bisa melihat isinya.
+- Izin video hanya dipakai untuk menampilkan, memutar, membagikan, dan menghapus video atas perintahmu.
+
+## Dokumen project
+
+`CLAUDE.md` berisi aturan kerja, `DESIGN.md` desain, `PROGRESS.md` catatan dan keputusan, `prompts/` brief tiap phase, dan `ui-reference/` mockup.
+
+Lisensi font dan ikon ada di `app/src/main/assets/licenses`.

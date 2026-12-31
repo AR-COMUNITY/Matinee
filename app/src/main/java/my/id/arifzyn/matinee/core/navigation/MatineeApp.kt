@@ -3,12 +3,14 @@ package my.id.arifzyn.matinee.core.navigation
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -20,6 +22,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import my.id.arifzyn.matinee.core.theme.MatineeTheme
+import my.id.arifzyn.matinee.history.HISTORY_ROUTE
+import my.id.arifzyn.matinee.history.HistoryRoute
 import my.id.arifzyn.matinee.library.FOLDER_ROUTE
 import my.id.arifzyn.matinee.library.FolderRoute
 import my.id.arifzyn.matinee.library.LibraryRoute
@@ -37,14 +41,14 @@ fun MatineeApp(
 ) {
     val currentEntry by navController.currentBackStackEntryAsState()
     val route = currentEntry?.destination?.route
-    // Everything that is not a tab itself opens from Video.
+    // The history opens from Setelan, a folder from Video.
     val selected = TopLevelDestination.entries.firstOrNull { it.route == route }
-        ?: TopLevelDestination.Video
+        ?: if (route == HISTORY_ROUTE) TopLevelDestination.Settings else TopLevelDestination.Video
 
     Scaffold(
         containerColor = MatineeTheme.colors.background,
         contentWindowInsets = WindowInsets.safeDrawing.only(
-            WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
+            WindowInsetsSides.Horizontal,
         ),
         bottomBar = {
             MatineeBottomBar(selected = selected, onSelect = { tab ->
@@ -66,13 +70,23 @@ fun MatineeApp(
             exitTransition = { fadeOut(tween(FADE_MILLIS)) },
         ) {
             composable(TopLevelDestination.Video.route) {
+                // Draws behind the status bar, because its picture reaches the top of the screen.
                 LibraryRoute(
                     onOpenFolder = { id -> navController.navigate(folderRoute(id)) { launchSingleTop = true } },
                 )
             }
-            composable(FOLDER_ROUTE) { FolderRoute(onBack = navController::popBackStack) }
-            composable(TopLevelDestination.Online.route) { OnlineRoute(sharedLink, onSharedLinkTaken) }
-            composable(TopLevelDestination.Settings.route) { SettingsRoute() }
+            composable(FOLDER_ROUTE) { BelowStatusBar { FolderRoute(onBack = navController::popBackStack) } }
+            composable(TopLevelDestination.Online.route) {
+                BelowStatusBar { OnlineRoute(sharedLink, onSharedLinkTaken) }
+            }
+            composable(TopLevelDestination.Settings.route) {
+                BelowStatusBar {
+                    SettingsRoute(
+                        onOpenHistory = { navController.navigate(HISTORY_ROUTE) { launchSingleTop = true } },
+                    )
+                }
+            }
+            composable(HISTORY_ROUTE) { BelowStatusBar { HistoryRoute(onBack = navController::popBackStack) } }
         }
     }
 
@@ -80,6 +94,11 @@ fun MatineeApp(
     LaunchedEffect(sharedLink) {
         if (sharedLink != null) navController.navigateToTopLevel(TopLevelDestination.Online)
     }
+}
+
+@Composable
+private fun BelowStatusBar(content: @Composable () -> Unit) {
+    Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { content() }
 }
 
 /** Keeps one entry per tab, saves the state of the tab being left, and makes back return to Video. */

@@ -19,17 +19,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import my.id.arifzyn.matinee.R
 import my.id.arifzyn.matinee.library.data.Video
 import my.id.arifzyn.matinee.library.data.VideoDeleter
 import my.id.arifzyn.matinee.player.PlayerActivity
 
 class VideoActions(
+    /** The IDs of the favorite videos. */
+    val favorites: Set<Long> = emptySet(),
     /** Plays the video, with the list it is shown in as the queue. */
     val onPlay: (Video, List<Video>) -> Unit = { _, _ -> },
     val onShare: (Video) -> Unit = {},
     val onDetails: (Video) -> Unit = {},
     val onDelete: (Video) -> Unit = {},
+    val onFavorite: (Video, Boolean) -> Unit = { _, _ -> },
 )
 
 /** Connects the row menu to the system, and shows the dialogs it needs. */
@@ -37,6 +41,7 @@ class VideoActions(
 fun rememberVideoActions(viewModel: VideoActionsViewModel = hiltViewModel()): VideoActions {
     val context = LocalContext.current
     val untitled = stringResource(R.string.library_untitled)
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     var details by remember { mutableStateOf<Video?>(null) }
     var toDelete by remember { mutableStateOf<Video?>(null) }
 
@@ -72,8 +77,9 @@ fun rememberVideoActions(viewModel: VideoActionsViewModel = hiltViewModel()): Vi
         )
     }
 
-    return remember(viewModel, context, untitled) {
+    return remember(viewModel, context, untitled, favorites) {
         VideoActions(
+            favorites = favorites,
             onPlay = { video, list ->
                 val item = viewModel.prepareToPlay(video, list, untitled)
                 context.startActivity(PlayerActivity.intent(context, item))
@@ -81,6 +87,7 @@ fun rememberVideoActions(viewModel: VideoActionsViewModel = hiltViewModel()): Vi
             onShare = { context.share(it) },
             onDetails = { details = it },
             onDelete = { if (VideoDeleter.systemConfirms) viewModel.delete(it) else toDelete = it },
+            onFavorite = viewModel::setFavorite,
         )
     }
 }

@@ -47,6 +47,18 @@ class NavigationTest {
     }
 
     @Test
+    fun historyOpensFromSettings() {
+        tab(R.string.nav_settings).performClick()
+        rule.onNodeWithText(text(R.string.settings_history)).performScrollTo().performClick()
+        tab(R.string.nav_settings).assertIsSelected()
+        rule.waitUntil(5_000) {
+            rule.onAllNodesWithText(text(R.string.history_empty_title)).fetchSemanticsNodes().isNotEmpty()
+        }
+        pressBack()
+        rule.onNodeWithText(text(R.string.settings_history)).assertExists()
+    }
+
+    @Test
     fun backReturnsToVideoAndThenBelongsToTheSystem() {
         tab(R.string.nav_online).performClick()
         tab(R.string.nav_settings).performClick()

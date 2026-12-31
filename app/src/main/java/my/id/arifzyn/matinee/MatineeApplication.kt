@@ -9,8 +9,8 @@ import coil3.PlatformContext
 import coil3.SingletonImageLoader
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.Dispatchers
-import my.id.arifzyn.matinee.library.data.VideoThumbnailFetcher
-import my.id.arifzyn.matinee.library.data.VideoThumbnailKeyer
+import my.id.arifzyn.matinee.core.thumbnail.VideoThumbnailFetcher
+import my.id.arifzyn.matinee.core.thumbnail.VideoThumbnailKeyer
 
 @HiltAndroidApp
 class MatineeApplication : Application(), SingletonImageLoader.Factory {

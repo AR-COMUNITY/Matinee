@@ -9,6 +9,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.test.utils.robolectric.ShadowMediaCodecConfig
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -21,6 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 import my.id.arifzyn.matinee.core.app.DataStoreModule
+import my.id.arifzyn.matinee.core.database.DatabaseModule
 import my.id.arifzyn.matinee.core.network.NetworkMonitor
 import my.id.arifzyn.matinee.core.playback.MediaServer
 import my.id.arifzyn.matinee.core.playback.PlayQueue
@@ -31,6 +33,7 @@ import my.id.arifzyn.matinee.core.playback.PlayerPreferences
 import my.id.arifzyn.matinee.core.playback.SourceType
 import my.id.arifzyn.matinee.core.playback.awaitOnMain
 import my.id.arifzyn.matinee.core.playback.startPlaybackService
+import my.id.arifzyn.matinee.history.data.HistoryRepository
 import my.id.arifzyn.matinee.player.subtitle.SubtitleLoader
 
 @OptIn(UnstableApi::class)
@@ -43,7 +46,10 @@ class PlayerViewModelTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
     private val server = MediaServer()
     private val queue = PlayQueue()
-    private val preferences = PlayerPreferences(DataStoreModule.providePreferences(context))
+    private val store = DataStoreModule.providePreferences(context)
+    private val preferences = PlayerPreferences(store)
+    private val database = DatabaseModule.provideDatabase(context)
+    private val history = HistoryRepository(database.history(), store)
     private lateinit var service: ServiceController<PlaybackService>
     private lateinit var connection: PlaybackConnection
     private lateinit var viewModel: PlayerViewModel
@@ -52,22 +58,26 @@ class PlayerViewModelTest {
     fun setUp() {
         service = startPlaybackService(context)
         connection = PlaybackConnection(context)
-        viewModel = PlayerViewModel(
-            savedState = SavedStateHandle(),
-            connection = connection,
-            externalVideos = ExternalVideoResolver(context),
-            playQueue = queue,
-            preferences = preferences,
-            subtitles = SubtitleLoader(context),
-            network = NetworkMonitor(context),
-        )
+        viewModel = newViewModel()
     }
+
+    private fun newViewModel() = PlayerViewModel(
+        savedState = SavedStateHandle(),
+        connection = connection,
+        externalVideos = ExternalVideoResolver(context),
+        playQueue = queue,
+        preferences = preferences,
+        subtitles = SubtitleLoader(context),
+        history = history,
+        network = NetworkMonitor(context),
+    )
 
     @After
     fun tearDown() {
         connection.release()
         shadowOf(Looper.getMainLooper()).idle()
         service.destroy()
+        database.close()
         server.close()
     }
 
@@ -110,6 +120,74 @@ class PlayerViewModelTest {
         viewModel.next()
         await { it.playback.itemId == items.last().id && it.subtitleFile == null }
     }
+
+    /**
+     * long.mp4 has no sound. The simulated audio output takes everything at once, so with a long
+     * soundtrack the player can run out of audio before it starts, which a phone cannot do.
+     */
+    @Test
+    fun continuesWhereTheLastTimeEnded() {
+        val video = item("long.mp4")
+        viewModel.open(video)
+        await { it.playback.isPlaying }
+        assertEquals(null, viewModel.uiState.value.resumedFromMs)
+        viewModel.seekTo(40_000)
+        await { it.playback.positionMs > 41_000 }
+        viewModel.togglePlay()
+        awaitPosition(video) { it > 41_000 }
+
+        // Closed and opened again.
+        connection.stop()
+        connection.release()
+        connection = PlaybackConnection(context)
+        viewModel = newViewModel()
+        viewModel.open(video)
+        await { it.playback.isPlaying }
+        assertTrue(viewModel.uiState.value.playback.positionMs in 41_000..45_000)
+        assertTrue(viewModel.uiState.value.resumedFromMs != null)
+
+        viewModel.startOver()
+        await { it.playback.positionMs < 5_000 && it.resumedFromMs == null }
+    }
+
+    @Test
+    fun savesWhilePlayingAndForgetsTheSpotNearTheEnd() {
+        val video = item("long.mp4")
+        viewModel.open(video)
+        await { it.playback.isPlaying }
+        awaitPosition(video) { it in 5_000..12_000 }
+        viewModel.seekTo(80_000)
+        await { runBlocking { database.history().all().first().single().finished } }
+        assertEquals(0L, runBlocking { history.positionOf(video.id) })
+    }
+
+    @Test
+    fun theQueueKeepsThePositionOfEveryVideo() {
+        val items = listOf(item("long.mp4?n=1"), item("long.mp4?n=2"))
+        runBlocking { history.record(items[1], 30_000, 90_000, ended = false) }
+        queue.items = items
+        viewModel.open(items[0])
+        await { it.playback.isPlaying }
+        viewModel.seekTo(50_000)
+        await { it.playback.positionMs > 50_500 }
+        viewModel.next()
+        await { it.playback.itemId == items[1].id && it.playback.positionMs >= 30_000 && it.resumedFromMs == 30_000L }
+        awaitPosition(items[0]) { it > 50_000 }
+    }
+
+    @Test
+    fun aPausedHistoryRecordsNothing() {
+        runBlocking { history.setPaused(true) }
+        play()
+        viewModel.togglePlay()
+        await { !it.playback.playRequested }
+        // Waits for everything that was recorded before.
+        assertEquals(0L, runBlocking { history.positionOf("x") })
+        assertEquals(0, runBlocking { database.history().all().first().size })
+    }
+
+    private fun awaitPosition(item: PlayableItem, condition: (Long) -> Boolean) =
+        await { condition(runBlocking { history.positionOf(item.id) }) }
 
     private fun play() {
         viewModel.open(item("clip.mp4"))

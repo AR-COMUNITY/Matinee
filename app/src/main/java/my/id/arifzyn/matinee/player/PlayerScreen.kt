@@ -78,6 +78,8 @@ data class PlayerActions(
     val onPickSubtitle: () -> Unit = {},
     val onSubtitleSize: (Int) -> Unit = {},
     val onSubtitlePosition: (Int) -> Unit = {},
+    val onStartOver: () -> Unit = {},
+    val onResumeNoticeShown: () -> Unit = {},
 )
 
 /** How the picture is shown. The subtitles need to know what covers it. */
@@ -143,6 +145,19 @@ fun PlayerScreen(
                 onFitModeChange = { fitMode = it },
                 onLock = { locked = true },
                 onOpenPanel = { panelOpen = true },
+            )
+        }
+        if (uiState.resumedFromMs != null && playback.error == null && !inPictureInPicture && !locked) {
+            ResumeNotice(
+                positionMs = uiState.resumedFromMs,
+                ready = playback.status == PlaybackStatus.Ready,
+                onStartOver = actions.onStartOver,
+                onTimeout = actions.onResumeNoticeShown,
+                // Between the title and the play button.
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .safeDrawingPadding()
+                    .padding(start = 20.dp, end = 20.dp, top = 72.dp),
             )
         }
         SettingsPanel(

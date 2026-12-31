@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -25,6 +26,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import my.id.arifzyn.matinee.core.database.DatabaseModule
+import my.id.arifzyn.matinee.core.playback.SourceType
+import my.id.arifzyn.matinee.history.data.WatchedVideo
 import my.id.arifzyn.matinee.MainActivity
 import my.id.arifzyn.matinee.library.FakeMediaStore.Companion.row
 import my.id.arifzyn.matinee.player.PlayerActivity
@@ -136,6 +140,68 @@ class LibraryTest {
         rule.onNodeWithText("Detail").performClick()
         waitFor("Sunset.mp4")
         rule.onNode(hasText("Durasi") and hasText("01:01")).assertExists()
+    }
+
+    @Test
+    fun favoritesFollowTheMenuAndTheFiles() {
+        launch(READ_MEDIA_VIDEO)
+        waitFor("Sunset")
+        tab("Favorit").performClick()
+        waitFor("Belum ada favorit")
+        tab("Terbaru").performClick()
+        listOf("Sunset", "Bandung").forEach { addFavorite(it) }
+        tab("Favorit").performClick()
+        waitFor("Bandung")
+        rule.onNodeWithText("Tutorial").assertDoesNotExist()
+
+        rule.onNodeWithContentDescription("Opsi untuk Sunset").performClick()
+        rule.onNodeWithText("Hapus dari Favorit").performClick()
+        rule.waitUntilDoesNotExist(hasText("Sunset"), TIMEOUT_MS)
+
+        // Deleted outside the app.
+        mediaStore.show(row(1, "Sunset.mp4"))
+        waitFor("Belum ada favorit")
+    }
+
+    @Test
+    fun heroContinuesTheLatestVideoThatStillExists() {
+        watch(
+            watched(video(1).uri.toString(), "Sunset", watchedAtMs = 1),
+            watched(video(99).uri.toString(), "Sudah dihapus", watchedAtMs = 2),
+        )
+        launch(READ_MEDIA_VIDEO)
+        waitFor("Lanjut dari 12:48, sisa 20 menit")
+        rule.onNodeWithText("Sudah dihapus").assertDoesNotExist()
+        rule.onNodeWithText("Lanjut dari 12:48", substring = true).performClick()
+        rule.waitForIdle()
+        assertEquals(PlayerActivity::class.java.name, shadowOf(app).nextStartedActivity.component?.className)
+
+        mediaStore.show(row(2, "Tutorial.mkv"))
+        rule.waitUntilDoesNotExist(hasText("Lanjut dari", substring = true), TIMEOUT_MS)
+    }
+
+    @Test
+    fun heroShowsALinkWithoutAccessToTheVideos() {
+        watch(watched("https://contoh.id/a.m3u8", "Server rumah", SourceType.Hls))
+        launch()
+        waitFor("Server rumah")
+        rule.onNodeWithText("Izinkan").assertExists()
+    }
+
+    private fun addFavorite(title: String) {
+        rule.onNodeWithContentDescription("Opsi untuk $title").performClick()
+        rule.onNodeWithText("Tambah ke Favorit").performClick()
+        rule.waitForIdle()
+    }
+
+    private fun watched(id: String, title: String, type: SourceType = SourceType.Local, watchedAtMs: Long = 1) =
+        WatchedVideo(id, title, id, type, emptyMap(), 768_000, 1_920_000, finished = false, watchedAtMs = watchedAtMs)
+
+    /** Writes to the database before the app opens it. */
+    private fun watch(vararg videos: WatchedVideo) = runBlocking {
+        val database = DatabaseModule.provideDatabase(app)
+        videos.forEach { database.history().save(it) }
+        database.close()
     }
 
     @Test

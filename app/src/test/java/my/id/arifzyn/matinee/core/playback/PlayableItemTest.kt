@@ -17,7 +17,6 @@ class PlayableItemTest {
         uri = Uri.parse("https://example.com/a.m3u8?token=secret"),
         sourceType = SourceType.Hls,
         headers = mapOf("Referer" to "https://example.com"),
-        startPositionMs = 1_234,
     )
 
     @Test

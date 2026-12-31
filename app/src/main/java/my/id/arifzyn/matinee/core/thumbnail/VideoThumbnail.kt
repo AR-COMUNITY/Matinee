@@ -1,4 +1,4 @@
-package my.id.arifzyn.matinee.library.data
+package my.id.arifzyn.matinee.core.thumbnail
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -20,12 +20,16 @@ import kotlin.coroutines.resume
 import kotlinx.coroutines.suspendCancellableCoroutine
 
 /** Image request for the thumbnail that Android makes and caches for a video. */
-data class VideoThumbnail(val id: Long, val uri: Uri, val version: Long)
-
-fun Video.thumbnail() = VideoThumbnail(id = id, uri = uri, version = sizeBytes)
+data class VideoThumbnail(
+    val id: Long,
+    val uri: Uri,
+    val version: Long,
+    /** For a picture across the screen. */
+    val large: Boolean = false,
+)
 
 class VideoThumbnailKeyer : Keyer<VideoThumbnail> {
-    override fun key(data: VideoThumbnail, options: Options) = "video:${data.id}:${data.version}"
+    override fun key(data: VideoThumbnail, options: Options) = "video:${data.id}:${data.version}:${data.large}"
 }
 
 class VideoThumbnailFetcher(
@@ -45,7 +49,7 @@ class VideoThumbnailFetcher(
 
     private fun load(signal: CancellationSignal): Bitmap? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            context.contentResolver.loadThumbnail(data.uri, Size(WIDTH, HEIGHT), signal)
+            context.contentResolver.loadThumbnail(data.uri, if (data.large) LargeSize else RowSize, signal)
         } else {
             @Suppress("DEPRECATION")
             MediaStore.Video.Thumbnails.getThumbnail(
@@ -63,7 +67,7 @@ class VideoThumbnailFetcher(
 
     private companion object {
         /** The size of the system's own cached thumbnails. */
-        const val WIDTH = 512
-        const val HEIGHT = 384
+        val RowSize = Size(512, 384)
+        val LargeSize = Size(1280, 960)
     }
 }

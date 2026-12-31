@@ -34,6 +34,7 @@ import my.id.arifzyn.matinee.core.playback.SourceType
 import my.id.arifzyn.matinee.core.playback.TrackOptions
 import my.id.arifzyn.matinee.core.playback.toBundle
 import my.id.arifzyn.matinee.core.playback.toPlayableItem
+import my.id.arifzyn.matinee.history.data.HistoryRepository
 import my.id.arifzyn.matinee.player.subtitle.SubtitleFile
 import my.id.arifzyn.matinee.player.subtitle.SubtitleLoader
 
@@ -43,6 +44,8 @@ data class PlayerUiState(
     val tracks: TrackOptions = TrackOptions(),
     val settings: PlayerSettings = PlayerSettings(),
     val subtitleFile: ChosenSubtitleFile? = null,
+    /** Set for a moment after the video continued from an earlier position. */
+    val resumedFromMs: Long? = null,
 )
 
 /** Stays in the list after another subtitle was picked. */
@@ -56,6 +59,7 @@ class PlayerViewModel @Inject constructor(
     private val playQueue: PlayQueue,
     private val preferences: PlayerPreferences,
     private val subtitles: SubtitleLoader,
+    private val history: HistoryRepository,
     private val network: NetworkMonitor,
 ) : ViewModel() {
 
@@ -69,6 +73,8 @@ class PlayerViewModel @Inject constructor(
     private val settings = preferences.settings
         .stateIn(viewModelScope, SharingStarted.Eagerly, PlayerSettings())
     private val subtitleFile = MutableStateFlow<ChosenSubtitleFile?>(null)
+    private val resumedFrom = MutableStateFlow<Long?>(null)
+    private val recorder = PlaybackRecorder(history) { id -> queue.find { it.id == id } }
 
     private val _subtitleFailed = Channel<Unit>(Channel.CONFLATED)
 
@@ -88,10 +94,13 @@ class PlayerViewModel @Inject constructor(
         subtitleFile,
     ) { item, playback, tracks, settings, file ->
         PlayerUiState(item?.title.orEmpty(), playback, tracks, settings, file)
+    }.combine(resumedFrom) { state, position ->
+        state.copy(resumedFromMs = position)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, PlayerUiState())
 
     init {
         followQueue()
+        recordHistory()
         findSubtitles()
         resumeWhenConnectionReturns()
     }
@@ -102,18 +111,26 @@ class PlayerViewModel @Inject constructor(
     }
 
     /** Plays [item], together with the list it was picked from when there is one. */
-    fun open(item: PlayableItem) = load(item, queue = playQueue.items)
+    fun open(item: PlayableItem) {
+        resolving?.cancel()
+        val queue = playQueue.items
+        resolving = viewModelScope.launch { load(item, queue) }
+    }
 
-    private fun load(requested: PlayableItem, queue: List<PlayableItem>?) {
+    private suspend fun load(requested: PlayableItem, queue: List<PlayableItem>?) {
         // A saved spot means the system closed the app, so come back to the same place, paused.
         val restored = takeSavedSpot()
         val item = restored?.item ?: requested
+        // The player that is still open may be closer to the end than the history.
+        recorder.save()
+        val resumeMs = if (restored == null) history.positionOf(item.id) else 0
         this.queue = queue?.takeIf { items -> items.any { it.id == item.id } } ?: listOf(item)
         current.value = item
+        resumedFrom.value = resumeMs.takeIf { it > 0 }
         connection.open(
             item = item,
             queue = this.queue,
-            positionMs = restored?.positionMs ?: item.startPositionMs,
+            positionMs = restored?.positionMs ?: resumeMs,
             playWhenReady = restored == null && !stopped,
         )
     }
@@ -129,7 +146,7 @@ class PlayerViewModel @Inject constructor(
         val saved = takeSavedSpot()
         // Another player screen, or the system, may have replaced what was loaded.
         if (!connection.isCurrent(item)) {
-            connection.open(item, queue, saved?.positionMs ?: item.startPositionMs, playWhenReady = false)
+            connection.open(item, queue, saved?.positionMs ?: 0, playWhenReady = false)
         }
     }
 
@@ -137,6 +154,7 @@ class PlayerViewModel @Inject constructor(
     fun onStop() {
         stopped = !settings.value.backgroundAudio
         val item = current.value ?: return
+        recorder.save()
         if (connection.isCurrent(item)) {
             savedState[KEY_ITEM] = item.toBundle()
             savedState[KEY_POSITION] = connection.state.value.positionMs
@@ -155,6 +173,16 @@ class PlayerViewModel @Inject constructor(
     fun skipForward() = connection.skipForward()
 
     fun seekTo(positionMs: Long) = connection.seekTo(positionMs)
+
+    fun startOver() {
+        resumedFrom.value = null
+        connection.seekTo(0)
+        connection.play()
+    }
+
+    fun onResumeNoticeShown() {
+        resumedFrom.value = null
+    }
 
     fun setSpeed(speed: Float) = connection.setSpeed(speed)
 
@@ -213,6 +241,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     override fun onCleared() {
+        recorder.save()
         if (!replaced) current.value?.let { if (connection.isCurrent(it)) connection.stop() }
         connection.release()
     }
@@ -220,10 +249,22 @@ class PlayerViewModel @Inject constructor(
     /** The player moves through the queue by itself, so the title follows it. */
     private fun followQueue() {
         viewModelScope.launch {
-            connection.state.map { it.itemId }.distinctUntilChanged().collect { id ->
-                queue.find { it.id == id }?.let { current.value = it }
+            connection.state.map { it.itemId }.distinctUntilChanged().collectLatest { id ->
+                val item = queue.find { it.id == id }
+                if (item == null || item.id == current.value?.id) return@collectLatest
+                current.value = item
+                resumedFrom.value = null
+                val resumeMs = history.positionOf(item.id)
+                if (resumeMs > 0) {
+                    connection.seekTo(resumeMs)
+                    resumedFrom.value = resumeMs
+                }
             }
         }
+    }
+
+    private fun recordHistory() {
+        viewModelScope.launch { connection.state.collect(recorder::onState) }
     }
 
     /** A file belongs to one video. Older Android versions may have one next to the video. */

@@ -50,7 +50,7 @@ class PlaybackConnection @Inject constructor(@param:ApplicationContext private v
     fun open(
         item: PlayableItem,
         queue: List<PlayableItem> = listOf(item),
-        positionMs: Long = item.startPositionMs,
+        positionMs: Long = 0,
         playWhenReady: Boolean = true,
     ) {
         val request = Request(item, queue, positionMs, playWhenReady)

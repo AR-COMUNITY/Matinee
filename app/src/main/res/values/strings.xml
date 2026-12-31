@@ -13,6 +13,17 @@
     <string name="library_loading">Memuat daftar video</string>
     <string name="library_tab_recent">Terbaru</string>
     <string name="library_tab_folders">Folder</string>
+    <string name="library_tab_favorites">Favorit</string>
+    <string name="favorites_empty_title">Belum ada favorit</string>
+    <string name="favorites_empty_message">Buka menu di samping video, lalu pilih Tambah ke Favorit.</string>
+    <string name="hero_resume">Lanjut nonton</string>
+    <string name="hero_position">Lanjut dari %1$s, sisa %2$s</string>
+    <plurals name="time_minutes">
+        <item quantity="other">%1$d menit</item>
+    </plurals>
+    <plurals name="time_hours">
+        <item quantity="other">%1$d jam</item>
+    </plurals>
     <string name="library_untitled">Video tanpa nama</string>
     <string name="library_root_folder">Penyimpanan utama</string>
     <plurals name="library_folder_count">
@@ -51,6 +62,8 @@
 
     <string name="video_options">Opsi untuk %1$s</string>
     <string name="video_play">Putar</string>
+    <string name="video_favorite_add">Tambah ke Favorit</string>
+    <string name="video_favorite_remove">Hapus dari Favorit</string>
     <string name="video_share">Bagikan</string>
     <string name="video_details">Detail</string>
     <string name="video_delete">Hapus</string>
@@ -110,6 +123,23 @@
     <string name="share_no_link">Tidak ada link di teks ini</string>
     <string name="online_empty_title">Belum ada link tersimpan</string>
     <string name="online_empty_message">Link video yang kamu simpan akan tampil di sini.</string>
+
+    <string name="history_title">Riwayat</string>
+    <string name="history_loading">Memuat riwayat</string>
+    <string name="history_failed_title">Riwayat gagal dimuat</string>
+    <string name="history_failed_message">Data di HP kamu tidak bisa dibaca.</string>
+    <string name="history_empty_title">Riwayat kosong</string>
+    <string name="history_empty_message">Video yang kamu putar akan tampil di sini.</string>
+    <string name="history_pause">Jeda riwayat</string>
+    <string name="history_pause_description">Selama dijeda, video yang kamu putar dan posisi terakhirnya tidak dicatat.</string>
+    <string name="history_position">Lanjut dari %1$s, %2$s</string>
+    <string name="history_finished">Selesai, %1$s</string>
+    <string name="history_delete">Hapus %1$s dari riwayat</string>
+    <string name="history_clear">Hapus semua riwayat</string>
+    <string name="history_clear_title">Hapus semua riwayat?</string>
+    <string name="history_clear_message">Posisi terakhir semua video ikut terhapus. Videonya sendiri tetap ada.</string>
+    <string name="settings_history">Riwayat tontonan</string>
+    <string name="settings_history_description">Lihat, hapus, atau jeda</string>
 
     <string name="settings_player">Pemutar</string>
     <string name="settings_subtitle">Subtitle</string>
@@ -177,6 +207,8 @@
     <string name="setting_less">Kurangi %1$s</string>
     <string name="setting_more">Tambah %1$s</string>
     <string name="setting_percent">%1$d%%</string>
+    <string name="player_resumed">Lanjut dari %1$s</string>
+    <string name="player_start_over">Mulai dari awal</string>
     <string name="player_fit_action">Ubah ukuran gambar</string>
 
     <string name="error_no_connection_title">Tidak bisa terhubung</string>

@@ -27,7 +27,9 @@ class FakeMediaStore : ContentProvider() {
     ): Cursor {
         val columns = checkNotNull(projection)
         return MatrixCursor(columns).apply {
-            rows.forEach { row -> addRow(columns.map { row[it] }) }
+            // A URI that ends in an ID asks for one video.
+            val id = uri.lastPathSegment?.toLongOrNull()
+            rows.filter { id == null || it[Media._ID] == id }.forEach { row -> addRow(columns.map { row[it] }) }
         }
     }
 

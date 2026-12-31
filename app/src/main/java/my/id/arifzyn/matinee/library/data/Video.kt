@@ -5,6 +5,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import my.id.arifzyn.matinee.core.playback.PlayableItem
 import my.id.arifzyn.matinee.core.playback.SourceType
+import my.id.arifzyn.matinee.core.thumbnail.VideoThumbnail
 
 data class Video(
     val id: Long,
@@ -25,6 +26,8 @@ data class Video(
 }
 
 data class VideoFolder(val id: String, val name: String, val videoCount: Int, val cover: Video)
+
+fun Video.thumbnail() = VideoThumbnail(id = id, uri = uri, version = sizeBytes)
 
 fun Video.toPlayableItem(untitled: String): PlayableItem {
     val uri = uri

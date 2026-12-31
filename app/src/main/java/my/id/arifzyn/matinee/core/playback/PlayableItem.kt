@@ -20,7 +20,6 @@ data class PlayableItem(
     val uri: Uri,
     val sourceType: SourceType,
     val headers: Map<String, String> = emptyMap(),
-    val startPositionMs: Long = 0,
 ) {
     // Links can contain tokens, so the generated toString must never reach a log.
     override fun toString() = "PlayableItem(sourceType=$sourceType)"
@@ -48,7 +47,6 @@ fun PlayableItem.toBundle() = Bundle().apply {
     putString(KEY_URI, uri.toString())
     putString(KEY_SOURCE_TYPE, sourceType.name)
     putBundle(KEY_HEADERS, headers.toHeaderBundle())
-    putLong(KEY_START_POSITION, startPositionMs)
 }
 
 fun Bundle.toPlayableItem(): PlayableItem? {
@@ -58,7 +56,6 @@ fun Bundle.toPlayableItem(): PlayableItem? {
         uri = getString(KEY_URI)?.toUri() ?: return null,
         sourceType = SourceType.entries.find { it.name == getString(KEY_SOURCE_TYPE) } ?: return null,
         headers = getBundle(KEY_HEADERS)?.toHeaders().orEmpty(),
-        startPositionMs = getLong(KEY_START_POSITION),
     )
 }
 
@@ -74,4 +71,3 @@ private const val KEY_TITLE = "title"
 private const val KEY_URI = "uri"
 private const val KEY_SOURCE_TYPE = "source_type"
 private const val KEY_HEADERS = "headers"
-private const val KEY_START_POSITION = "start_position"

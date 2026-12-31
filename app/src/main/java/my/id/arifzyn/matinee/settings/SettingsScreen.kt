@@ -27,6 +27,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import my.id.arifzyn.matinee.R
+import my.id.arifzyn.matinee.core.components.LinkRow
 import my.id.arifzyn.matinee.core.components.PercentRow
 import my.id.arifzyn.matinee.core.components.ScreenTitle
 import my.id.arifzyn.matinee.core.components.SwitchRow
@@ -41,10 +42,11 @@ data class SettingsActions(
     val onBackgroundAudio: (Boolean) -> Unit = {},
     val onSubtitleSize: (Int) -> Unit = {},
     val onSubtitlePosition: (Int) -> Unit = {},
+    val onOpenHistory: () -> Unit = {},
 )
 
 @Composable
-fun SettingsRoute(viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsRoute(onOpenHistory: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     // Sound plays without the permission too. Only the notification can be missing.
@@ -66,6 +68,7 @@ fun SettingsRoute(viewModel: SettingsViewModel = hiltViewModel()) {
             },
             onSubtitleSize = viewModel::setSubtitleSize,
             onSubtitlePosition = viewModel::setSubtitlePosition,
+            onOpenHistory = onOpenHistory,
         ),
     )
 }
@@ -82,6 +85,12 @@ fun SettingsScreen(
     ) {
         ScreenTitle(text = stringResource(R.string.nav_settings))
         if (uiState.player != null) PlayerSection(uiState.player, hasPictureInPicture, actions)
+        SectionTitle(stringResource(R.string.history_title))
+        LinkRow(
+            title = stringResource(R.string.settings_history),
+            description = stringResource(R.string.settings_history_description),
+            onClick = actions.onOpenHistory,
+        )
         SectionTitle(stringResource(R.string.settings_about))
         Column(
             modifier = Modifier

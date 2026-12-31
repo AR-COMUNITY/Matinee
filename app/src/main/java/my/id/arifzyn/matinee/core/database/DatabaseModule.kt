@@ -9,6 +9,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
+import my.id.arifzyn.matinee.history.data.HistoryDao
+import my.id.arifzyn.matinee.library.data.FavoriteDao
 import my.id.arifzyn.matinee.online.data.SavedLinkDao
 
 @Module
@@ -24,4 +26,10 @@ object DatabaseModule {
 
     @Provides
     fun provideSavedLinks(database: MatineeDatabase): SavedLinkDao = database.savedLinks()
+
+    @Provides
+    fun provideHistory(database: MatineeDatabase): HistoryDao = database.history()
+
+    @Provides
+    fun provideFavorites(database: MatineeDatabase): FavoriteDao = database.favorites()
 }

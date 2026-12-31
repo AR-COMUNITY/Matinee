@@ -88,6 +88,8 @@ class PlayerActivity : ComponentActivity() {
                         onPickSubtitle = ::openSubtitlePicker,
                         onSubtitleSize = viewModel::setSubtitleSize,
                         onSubtitlePosition = viewModel::setSubtitlePosition,
+                        onStartOver = viewModel::startOver,
+                        onResumeNoticeShown = viewModel::onResumeNoticeShown,
                     ),
                     levels = levels,
                     canUsePictureInPicture = pictureInPicture.isSupported,

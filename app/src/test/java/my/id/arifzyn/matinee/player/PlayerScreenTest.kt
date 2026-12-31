@@ -52,6 +52,7 @@ class PlayerScreenTest {
     private var retries = 0
     private val calls = mutableListOf<String>()
     private var tracks by mutableStateOf(TrackOptions())
+    private var resumedFromMs by mutableStateOf<Long?>(null)
     private var small by mutableStateOf(false)
     private val levels = object : PlayerLevels {
         override var brightness by mutableFloatStateOf(0.5f)
@@ -243,6 +244,17 @@ class PlayerScreenTest {
     }
 
     @Test
+    fun resumeNoticeOffersTheStartAndGoesAway() {
+        resumedFromMs = 768_000
+        showPaused()
+        rule.onNodeWithText("Lanjut dari 12:48").assertIsDisplayed()
+        rule.onNodeWithText("Mulai dari awal").performClick()
+        assertEquals(listOf("start over"), calls)
+        rule.mainClock.advanceTimeBy(7_000)
+        assertEquals(listOf("start over", "notice shown"), calls)
+    }
+
+    @Test
     fun speedMenu() {
         showPaused()
         rule.onNodeWithContentDescription("Kecepatan 1x").performClick()
@@ -267,12 +279,14 @@ class PlayerScreenTest {
         rule.mainClock.autoAdvance = !playback.isPlaying && playback.status != PlaybackStatus.Loading
         rule.setContent {
             PlayerScreen(
-                uiState = PlayerUiState(title = "Camping", playback = playback, tracks = tracks),
+                uiState = PlayerUiState(title = "Camping", playback = playback, tracks = tracks, resumedFromMs = resumedFromMs),
                 actions = PlayerActions(
                     onRetry = { retries++ },
                     onSkipBack = { calls += "back" },
                     onSkipForward = { calls += "forward" },
                     onSeek = { calls += "seek $it" },
+                    onStartOver = { calls += "start over" },
+                    onResumeNoticeShown = { calls += "notice shown" },
                     onSpeed = { calls += "speed $it" },
                     onSelectQuality = { calls += "quality $it" },
                     onSelectAudio = { calls += "audio $it" },

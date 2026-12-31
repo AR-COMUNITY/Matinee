@@ -8,6 +8,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -26,6 +31,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
@@ -40,6 +48,7 @@ import my.id.arifzyn.matinee.core.components.ScreenTitle
 import my.id.arifzyn.matinee.core.components.SecondaryButton
 import my.id.arifzyn.matinee.core.theme.Dimens
 import my.id.arifzyn.matinee.core.theme.MatineeTheme
+import my.id.arifzyn.matinee.history.data.WatchedVideo
 import my.id.arifzyn.matinee.library.data.MediaAccess
 import my.id.arifzyn.matinee.library.data.SortOrder
 
@@ -51,9 +60,14 @@ data class LibraryActions(
     val onOpenSearch: () -> Unit = {},
     val onCloseSearch: () -> Unit = {},
     val onOpenFolder: (String) -> Unit = {},
+    val onResume: (WatchedVideo) -> Unit = {},
 )
 
 private const val TAB_RECENT = 0
+private const val TAB_FOLDERS = 1
+
+/** Below this height the picture would leave no room for the list. */
+private val MinHeightForPicture = 560.dp
 
 @Composable
 fun LibraryScreen(
@@ -66,11 +80,21 @@ fun LibraryScreen(
     val content = uiState.content
     BackHandler(enabled = uiState.searching, onBack = actions.onCloseSearch)
 
-    Column(modifier = modifier.fillMaxSize()) {
-        if (uiState.searching) {
-            SearchBar(query = query, onClose = actions.onCloseSearch)
-        } else {
-            Header(sort = (content as? LibraryContent.Ready)?.sort, actions = actions)
+    val hero = rememberHeroState()
+    val resume = uiState.resume?.takeIf { !uiState.searching }
+    val showPicture = with(LocalDensity.current) {
+        LocalWindowInfo.current.containerSize.height.toDp() >= MinHeightForPicture
+    }
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .then(if (resume == null) Modifier else Modifier.nestedScroll(hero)),
+    ) {
+        val header = @Composable { Header(sort = (content as? LibraryContent.Ready)?.sort, actions = actions) }
+        when {
+            uiState.searching -> SearchBar(query = query, onClose = actions.onCloseSearch)
+            resume == null -> header()
+            else -> CollapsingHero(resume, hero, showPicture, { actions.onResume(resume) }, header)
         }
         when (uiState.access.access) {
             null -> Unit
@@ -100,7 +124,9 @@ private fun LibraryLists(
     var tab by rememberSaveable { mutableIntStateOf(TAB_RECENT) }
     val videoState = rememberLazyListState()
     val folderState = rememberLazyListState()
+    val favoriteState = rememberLazyListState()
     ScrollToTopOnSort(content.sort, videoState)
+    ScrollToTopOnSort(content.sort, favoriteState)
 
     when {
         searching && content.videos.isEmpty() && content.query.isNotEmpty() -> EmptyState(
@@ -120,14 +146,21 @@ private fun LibraryLists(
                 tabs = listOf(
                     stringResource(R.string.library_tab_recent),
                     stringResource(R.string.library_tab_folders),
+                    stringResource(R.string.library_tab_favorites),
                 ),
                 selectedIndex = tab,
                 onSelect = { tab = it },
             )
-            if (tab == TAB_RECENT) {
-                VideoList(content.videos, videoActions, state = videoState)
-            } else {
-                FolderList(content.folders, { actions.onOpenFolder(it.id) }, state = folderState)
+            when {
+                tab == TAB_RECENT -> VideoList(content.videos, videoActions, state = videoState)
+                tab == TAB_FOLDERS ->
+                    FolderList(content.folders, { actions.onOpenFolder(it.id) }, state = folderState)
+                content.favorites.isEmpty() -> EmptyState(
+                    icon = R.drawable.ic_heart,
+                    title = stringResource(R.string.favorites_empty_title),
+                    message = stringResource(R.string.favorites_empty_message),
+                )
+                else -> VideoList(content.favorites, videoActions, state = favoriteState)
             }
         }
     }
@@ -148,7 +181,10 @@ internal fun ScrollToTopOnSort(sort: SortOrder, state: LazyListState) {
 @Composable
 private fun Header(sort: SortOrder?, actions: LibraryActions) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(end = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+            .padding(end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ScreenTitle(text = stringResource(R.string.nav_video), modifier = Modifier.weight(1f))
@@ -169,7 +205,10 @@ private fun SearchBar(query: TextFieldState, onClose: () -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focus.requestFocus() }
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 8.dp, end = Dimens.ScreenPadding, top = 12.dp, bottom = 8.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+            .padding(start = 8.dp, end = Dimens.ScreenPadding, top = 12.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
