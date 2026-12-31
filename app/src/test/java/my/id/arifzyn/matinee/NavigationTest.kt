@@ -1,0 +1,77 @@
+package my.id.arifzyn.matinee
+
+import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class NavigationTest {
+
+    @get:Rule
+    val rule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun startsOnVideo() {
+        tab(R.string.nav_video).assertIsSelected()
+        rule.onNodeWithText(text(R.string.library_empty_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun everyTabOpensItsScreen() {
+        tab(R.string.nav_online).performClick()
+        rule.onNodeWithText(text(R.string.online_empty_title)).assertIsDisplayed()
+
+        tab(R.string.nav_settings).performClick()
+        rule.onNodeWithText(BuildConfig.VERSION_NAME, substring = true).assertIsDisplayed()
+
+        tab(R.string.nav_video).performClick()
+        rule.onNodeWithText(text(R.string.library_empty_title)).assertIsDisplayed()
+    }
+
+    @Test
+    fun backReturnsToVideoThenLeavesTheApp() {
+        tab(R.string.nav_online).performClick()
+        tab(R.string.nav_settings).performClick()
+
+        pressBack()
+        tab(R.string.nav_video).assertIsSelected()
+
+        pressBack()
+        assertTrue(rule.activity.isFinishing || rule.activity.isTaskRoot.not())
+    }
+
+    @Test
+    fun selectedTabSurvivesRecreation() {
+        tab(R.string.nav_online).performClick()
+        rule.waitForIdle()
+
+        rule.activityRule.scenario.recreate()
+
+        tab(R.string.nav_online).assertIsSelected()
+    }
+
+    private fun pressBack() {
+        rule.waitForIdle()
+        rule.runOnUiThread { rule.activity.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+    }
+
+    private fun text(@StringRes id: Int) = rule.activity.getString(id)
+
+    private fun tab(@StringRes label: Int) = rule.onNode(
+        hasText(text(label)) and
+            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
+    )
+}

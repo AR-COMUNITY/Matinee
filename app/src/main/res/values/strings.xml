@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="in">
+    <string name="app_name" translatable="false">Matinee</string>
+
+    <string name="nav_video">Video</string>
+    <string name="nav_online">Online</string>
+    <string name="nav_settings">Setelan</string>
+
+    <string name="library_empty_title">Belum ada video</string>
+    <string name="library_empty_message">Video dari HP kamu akan tampil di sini.</string>
+
+    <string name="online_empty_title">Belum ada link tersimpan</string>
+    <string name="online_empty_message">Link video yang kamu simpan akan tampil di sini.</string>
+
+    <string name="settings_app_version">Versi aplikasi</string>
+
+    <string name="action_retry">Coba lagi</string>
+</resources>

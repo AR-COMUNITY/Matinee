@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Online</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#F5F5F3;text-decoration:none}a:hover{color:#FF5B2E}
+button,input{font-family:inherit}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0A0A0A; color: #F5F5F3; font-family: Archivo, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+  <h1 style="margin: 0; padding: 36px 20px 20px; font-size: 30px; font-weight: 700; letter-spacing: -0.6px">Online</h1>
+
+  <div style="padding: 0 20px; display: flex; flex-direction: column; gap: 12px">
+    <label for="url" style="font-size: 14px; font-weight: 500; color: #BDBDB9">Link video</label>
+    <div style="display: flex; align-items: center; background: #181818; border-radius: 12px; height: 56px; padding: 0 14px 0 16px; gap: 10px">
+      <input id="url" value="{{ url }}" onChange="{{ setUrl }}" placeholder="Tempel link .m3u8 atau .mp4" style="flex: 1; min-width: 0; height: 48px; border: 0; background: transparent; color: #F5F5F3; font-size: 15px">
+      <sc-if value="{{ kind }}" hint-placeholder-val="{{ true }}">
+        <span style="font-size: 12px; font-weight: 700; color: #FF5B2E">{{ kind }}</span>
+      </sc-if>
+    </div>
+    <button onClick="{{ toggle }}" aria-expanded="{{ open }}" style="border: 0; background: transparent; color: #F5F5F3; height: 48px; padding: 0; font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: space-between">Header khusus<span style="font-size: 14px; color: #A6A6A2">{{ openLabel }}</span></button>
+    <sc-if value="{{ open }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <input aria-label="Referer" placeholder="Referer" style="height: 48px; border: 0; border-radius: 10px; background: #181818; color: #F5F5F3; font-size: 15px; padding: 0 16px">
+        <input aria-label="User-Agent" placeholder="User-Agent" style="height: 48px; border: 0; border-radius: 10px; background: #181818; color: #F5F5F3; font-size: 15px; padding: 0 16px">
+      </div>
+    </sc-if>
+    <div style="display: flex; gap: 10px">
+      <a href="Player.dc.html" style="flex: 1; height: 52px; border-radius: 12px; background: #F5F5F3; color: #0A0A0A; font-size: 16px; font-weight: 700; display: grid; place-items: center">Putar</a>
+      <button style="height: 52px; border: 0; border-radius: 12px; background: #181818; color: #F5F5F3; font-size: 16px; font-weight: 600; padding: 0 22px">Simpan</button>
+    </div>
+  </div>
+
+  <h2 style="margin: 0; padding: 30px 20px 6px; font-size: 18px; font-weight: 600">Link tersimpan</h2>
+  <div style="flex: 1; min-height: 0; overflow: hidden; padding: 0 4px 0 20px">
+    <sc-for list="{{ links }}" as="l" hint-placeholder-count="4">
+      <div style="display: flex; align-items: center; height: 74px; border-bottom: 1px solid #202020">
+        <a href="Player.dc.html" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px">
+          <span style="width: 42px; font-size: 13px; font-weight: 700; color: {{ l.tone }}">{{ l.kind }}</span>
+          <span style="flex: 1; min-width: 0">
+            <span style="display: block; font-size: 15px; font-weight: 500; color: #F5F5F3">{{ l.name }}</span>
+            <span style="display: block; font-size: 13px; color: #9C9C99; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ l.url }}</span>
+          </span>
+        </a>
+        <button aria-label="Opsi link" style="width: 48px; height: 48px; border: 0; background: transparent; color: #9C9C99; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.800"></circle><circle cx="12" cy="12" r="1.800"></circle><circle cx="12" cy="19" r="1.800"></circle></svg></button>
+      </div>
+    </sc-for>
+  </div>
+
+  <nav style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); height: 76px; border-top: 1px solid #262626; background: #0A0A0A; flex-shrink: 0">
+    <a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 12px; font-weight: 500; color: #A6A6A2"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="M10 9l5 3l-5 3z"></path></svg>Video</a>
+    <a href="Online.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 12px; font-weight: 600; color: #FF5B2E"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"></path></svg>Online</a>
+    <button style="border: 0; background: transparent; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 12px; font-weight: 500; color: #A6A6A2"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"></path><circle cx="16" cy="8" r="2.500"></circle><circle cx="8" cy="16" r="2.500"></circle></svg>Setelan</button>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { url: 'https://example.com/live/index.m3u8', open: false }; }
+  renderVals() {
+    const { url, open } = this.state;
+    const kind = /\.m3u8/i.test(url) ? 'HLS' : /\.mp4/i.test(url) ? 'MP4' : '';
+    const tone = (k) => (k === 'HLS' ? '#F5F5F3' : '#9C9C99');
+    return {
+      url, kind, open,
+      openLabel: open ? 'Tutup' : 'Atur',
+      setUrl: (e) => this.setState({ url: e.target.value }),
+      toggle: () => this.setState({ open: !open }),
+      links: [
+        { kind: 'HLS', name: 'Server rumah', url: 'example.com/home/master.m3u8' },
+        { kind: 'MP4', name: 'Arsip liburan', url: 'example.com/arsip/liburan.mp4' },
+        { kind: 'HLS', name: 'Tes multi kualitas', url: 'example.com/test/playlist.m3u8' },
+        { kind: 'MP4', name: 'Demo project', url: 'example.com/demo/final.mp4' }
+      ].map((l) => ({ ...l, tone: tone(l.kind) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

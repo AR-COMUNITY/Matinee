@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Kualitas, audio, subtitle</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0}
+a{color:#FFFFFF;text-decoration:none}a:hover{color:#FF5B2E}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="position: relative; width: 844px; height: 390px; background: #131D1F; color: #F5F5F3; font-family: Archivo, sans-serif; overflow: hidden">
+  <svg aria-hidden="true" width="844" height="390" viewBox="0 0 844 390" style="position: absolute; inset: 0"><rect width="844" height="390" fill="#2C3F42"></rect><circle cx="610" cy="112" r="40" fill="#E6DDCB"></circle><path d="M0 230L170 128L310 214L480 100L680 224L844 156V390H0Z" fill="#1F2E31"></path><path d="M0 290Q220 220 460 272T844 250V390H0Z" fill="#131D1F"></path><path d="M176 296L250 196L324 296Z" fill="#D9582F"></path><path d="M250 196L274 296H226Z" fill="#4A1D10"></path></svg>
+  <sc-if value="{{ subOn }}" hint-placeholder-val="{{ true }}">
+    <p style="position: absolute; left: 20px; width: 444px; bottom: 28px; margin: 0; text-align: center; font-size: 18px; font-weight: 600; color: #FFFFFF">{{ subText }}</p>
+  </sc-if>
+
+  <div style="position: absolute; right: 0; top: 0; bottom: 0; width: 360px; box-sizing: border-box; background: #0A0A0A; padding: 12px 12px 0 24px; display: flex; flex-direction: column">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <h1 style="margin: 0; font-size: 18px; font-weight: 600">Pengaturan putar</h1>
+      <a href="Player.dc.html" aria-label="Tutup" style="width: 48px; height: 48px; display: grid; place-items: center"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+    </div>
+    <div style="display: flex; gap: 22px; border-bottom: 1px solid #262626; margin-right: 12px">
+      <sc-for list="{{ tabs }}" as="tab" hint-placeholder-count="3">
+        <button onClick="{{ tab.pick }}" style="border: 0; background: transparent; padding: 0; height: 46px; font-size: 15px; font-weight: 600; color: {{ tab.color }}; box-shadow: {{ tab.line }}">{{ tab.label }}</button>
+      </sc-for>
+    </div>
+    <div style="padding: 8px 12px 0 0">
+      <sc-for list="{{ options }}" as="o" hint-placeholder-count="5">
+        <button onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="width: 100%; height: 50px; border: 0; background: transparent; padding: 0; display: flex; align-items: center; gap: 12px; text-align: left; color: {{ o.color }}; font-size: 15px; font-weight: 500">
+          <span style="flex: 1">{{ o.name }}</span>
+          <span style="font-size: 13px; color: #9C9C99">{{ o.note }}</span>
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{ o.check }}" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5l9-10"></path></svg>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tab: 'Kualitas', Kualitas: 'Otomatis', Audio: 'Indonesia', Subtitle: 'Indonesia' }; }
+  renderVals() {
+    const s = this.state;
+    const sets = {
+      Kualitas: [['Otomatis', 'ikut koneksi'], ['1080p', ''], ['720p', ''], ['480p', ''], ['360p', 'hemat kuota']],
+      Audio: [['Indonesia', 'Stereo'], ['English', '5.1'], ['Audio saja', 'layar mati']],
+      Subtitle: [['Mati', ''], ['Indonesia', 'SRT'], ['English', 'SRT'], ['Pilih file dari HP', '']]
+    };
+    return {
+      subOn: s.Subtitle !== 'Mati',
+      subText: s.Subtitle === 'English' ? 'Freezing, but the view is worth it.' : 'Dingin banget, tapi pemandangannya kebayar.',
+      tabs: Object.keys(sets).map((label) => ({
+        label, pick: () => this.setState({ tab: label }),
+        color: label === s.tab ? '#F5F5F3' : '#9C9C99',
+        line: label === s.tab ? 'inset 0 -2px 0 #FF5B2E' : 'none'
+      })),
+      options: sets[s.tab].map(([name, note]) => {
+        const on = s[s.tab] === name;
+        return { name, note, on, pick: () => this.setState({ [s.tab]: name }), color: on ? '#F5F5F3' : '#A6A6A2', check: on ? '#FF5B2E' : 'transparent' };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>
