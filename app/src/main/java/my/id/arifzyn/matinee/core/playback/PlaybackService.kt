@@ -30,6 +30,10 @@ class PlaybackService : MediaSessionService() {
 
     @Inject lateinit var offlineVideos: OfflineVideos
 
+    @Inject lateinit var subtitleTiming: SubtitleTiming
+
+    @Inject lateinit var sleepTimer: SleepTimer
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private var session: MediaSession? = null
@@ -45,6 +49,7 @@ class PlaybackService : MediaSessionService() {
             .setCallback(OfflineFirst())
             .apply { openAppIntent()?.let(::setSessionActivity) }
             .build()
+        scope.launch { sleepTimer.ended.collect { player.pause() } }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
@@ -70,7 +75,7 @@ class PlaybackService : MediaSessionService() {
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
             .build()
-        return ExoPlayer.Builder(this)
+        return ExoPlayer.Builder(this, SubtitleRenderersFactory(this, subtitleTiming))
             .setMediaSourceFactory(ItemMediaSourceFactory(this, offlineVideos))
             .setAudioAttributes(audioAttributes, /* handleAudioFocus = */ true)
             .setHandleAudioBecomingNoisy(true)

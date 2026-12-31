@@ -70,6 +70,8 @@ class PlayerViewModelTest {
         subtitles = SubtitleLoader(context),
         history = history,
         network = NetworkMonitor(context),
+        subtitleTiming = service.get().subtitleTiming,
+        sleepTimer = service.get().sleepTimer,
     )
 
     @After
@@ -173,6 +175,46 @@ class PlayerViewModelTest {
         viewModel.next()
         await { it.playback.itemId == items[1].id && it.playback.positionMs >= 30_000 && it.resumedFromMs == 30_000L }
         awaitPosition(items[0]) { it > 50_000 }
+    }
+
+    @Test
+    fun theSleepTimerPausesInTheBackground() {
+        runBlocking { preferences.setBackgroundAudio(true) }
+        await { it.settings.backgroundAudio }
+        viewModel.open(item("long.mp4"))
+        await { it.playback.isPlaying }
+        service.get().sleepTimer.start(minutes = 1)
+        viewModel.onStop()
+        await { it.playback.positionMs > 50_000 }
+        assertTrue(viewModel.uiState.value.playback.playRequested)
+        await { !it.playback.playRequested && it.sleepTimer == null }
+        assertTrue("${viewModel.uiState.value.playback.positionMs}", viewModel.uiState.value.playback.positionMs in 58_000..64_000)
+
+        // Playing again is not interrupted.
+        viewModel.togglePlay()
+        await { it.playback.positionMs > 70_000 }
+    }
+
+    @Test
+    fun theSleepTimerCanBeTurnedOff() {
+        viewModel.setSleepTimer(15)
+        await { it.sleepTimer?.minutes == 15 }
+        viewModel.setSleepTimer(30)
+        await { it.sleepTimer?.minutes == 30 }
+        viewModel.setSleepTimer(null)
+        await { it.sleepTimer == null }
+    }
+
+    @Test
+    fun movedSubtitlesBelongToOneVideo() {
+        val items = (1..2).map { item("clip.mp4?n=$it") }
+        queue.items = items
+        viewModel.open(items.first())
+        await { it.playback.isPlaying }
+        viewModel.setSubtitleOffset(-99_000)
+        await { it.subtitleOffsetMs == -30_000L }
+        viewModel.next()
+        await { it.playback.itemId == items.last().id && it.subtitleOffsetMs == 0L }
     }
 
     @Test

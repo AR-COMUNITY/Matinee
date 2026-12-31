@@ -30,7 +30,10 @@ import my.id.arifzyn.matinee.core.playback.PlaybackError
 import my.id.arifzyn.matinee.core.playback.PlaybackState
 import my.id.arifzyn.matinee.core.playback.PlayerPreferences
 import my.id.arifzyn.matinee.core.playback.PlayerSettings
+import my.id.arifzyn.matinee.core.playback.RunningTimer
+import my.id.arifzyn.matinee.core.playback.SleepTimer
 import my.id.arifzyn.matinee.core.playback.SourceType
+import my.id.arifzyn.matinee.core.playback.SubtitleTiming
 import my.id.arifzyn.matinee.core.playback.TrackOptions
 import my.id.arifzyn.matinee.core.playback.toBundle
 import my.id.arifzyn.matinee.core.playback.toPlayableItem
@@ -46,6 +49,9 @@ data class PlayerUiState(
     val subtitleFile: ChosenSubtitleFile? = null,
     /** Set for a moment after the video continued from an earlier position. */
     val resumedFromMs: Long? = null,
+    /** Above zero the subtitles come later. */
+    val subtitleOffsetMs: Long = 0,
+    val sleepTimer: RunningTimer? = null,
 )
 
 /** Stays in the list after another subtitle was picked. */
@@ -61,6 +67,8 @@ class PlayerViewModel @Inject constructor(
     private val subtitles: SubtitleLoader,
     private val history: HistoryRepository,
     private val network: NetworkMonitor,
+    private val subtitleTiming: SubtitleTiming,
+    private val sleepTimer: SleepTimer,
 ) : ViewModel() {
 
     private var queue: List<PlayableItem> = emptyList()
@@ -94,8 +102,10 @@ class PlayerViewModel @Inject constructor(
         subtitleFile,
     ) { item, playback, tracks, settings, file ->
         PlayerUiState(item?.title.orEmpty(), playback, tracks, settings, file)
-    }.combine(resumedFrom) { state, position ->
-        state.copy(resumedFromMs = position)
+    }.let { state ->
+        combine(state, resumedFrom, subtitleTiming.offsetMs, sleepTimer.running) { ui, position, offset, timer ->
+            ui.copy(resumedFromMs = position, subtitleOffsetMs = offset, sleepTimer = timer)
+        }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, PlayerUiState())
 
     init {
@@ -230,6 +240,13 @@ class PlayerViewModel @Inject constructor(
         viewModelScope.launch { preferences.setSubtitlePosition(percent) }
     }
 
+    fun setSubtitleOffset(offsetMs: Long) = subtitleTiming.set(offsetMs)
+
+    /** Null turns the timer off. */
+    fun setSleepTimer(minutes: Int?) {
+        if (minutes == null) sleepTimer.cancel() else sleepTimer.start(minutes)
+    }
+
     /** Another player screen takes over, so closing this one must not stop the video there. */
     fun onReplaced() {
         replaced = true
@@ -273,6 +290,8 @@ class PlayerViewModel @Inject constructor(
             current.map { it?.id }.distinctUntilChanged().collectLatest {
                 if (subtitleFile.value?.active == true) connection.resetTracks()
                 subtitleFile.value = null
+                // The subtitles of another video are off by something else, or not at all.
+                subtitleTiming.set(0)
                 val item = current.value?.takeIf { it.sourceType == SourceType.Local } ?: return@collectLatest
                 subtitles.findBeside(item.uri)?.let { subtitles.load(it) }?.let(::show)
             }

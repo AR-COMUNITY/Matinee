@@ -30,6 +30,16 @@ internal interface PlayerGestureListener {
 
     /** A double tap on the left or the right half. */
     fun onDoubleTap(right: Boolean)
+
+    /** A finger stays in place. False when that does nothing right now. */
+    fun onHoldStart(): Boolean
+
+    /** The finger was lifted, or the gesture ended in another way. Also called without a hold. */
+    fun onHoldEnd()
+
+    /** While true, moving the finger does nothing else. */
+    val isHolding: Boolean
+
     fun onDragStart(kind: DragKind)
 
     /** [fraction] of the width to the right, or of the height upwards, since the drag started. */
@@ -47,6 +57,14 @@ internal fun Modifier.playerGestures(listener: PlayerGestureListener): Modifier 
     return this
         .pointerInput(Unit) {
             detectTapGestures(
+                onPress = {
+                    try {
+                        tryAwaitRelease()
+                    } finally {
+                        current.onHoldEnd()
+                    }
+                },
+                onLongPress = { if (!current.onHoldStart()) current.onTap() },
                 onTap = { current.onTap() },
                 onDoubleTap = { if (current.canSeek) current.onDoubleTap(right = it.x > size.width / 2) },
             )
@@ -57,7 +75,7 @@ internal fun Modifier.playerGestures(listener: PlayerGestureListener): Modifier 
                 if (!edges.contains(down.position, size)) return@awaitEachGesture
                 var kind: DragKind? = null
                 val start = awaitTouchSlopOrCancellation(down.id) { change, over ->
-                    kind = dragKind(down.position, over, size, current.canSeek)
+                    kind = if (current.isHolding) null else dragKind(down.position, over, size, current.canSeek)
                     if (kind != null) change.consume()
                 } ?: return@awaitEachGesture
                 val dragged = kind ?: return@awaitEachGesture

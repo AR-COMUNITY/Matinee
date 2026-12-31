@@ -37,20 +37,21 @@ import my.id.arifzyn.matinee.core.theme.MatineeTheme
 /**
  * Draws the subtitles inside the picture. [file] replaces the ones from the video.
  *
- * [aspectRatio] is null when the picture fills the screen. [coveredHeight] is the space at the
+ * [offsetMs] moves them, later when it is above zero. [aspectRatio] is null when the picture fills the screen. [coveredHeight] is the space at the
  * bottom of the screen that the controls take.
  */
 @Composable
 internal fun SubtitleLayer(
     player: Player?,
     file: SubtitleFile?,
+    offsetMs: Long,
     settings: PlayerSettings,
     aspectRatio: Float?,
     coveredHeight: Dp,
     small: Boolean,
 ) {
     if (player == null) return
-    val cues = if (file == null) videoCues(player) else fileCues(player, file)
+    val cues = if (file == null) videoCues(player, offsetMs) else fileCues(player, file, offsetMs)
     if (cues.isEmpty()) return
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val pictureHeight = aspectRatio?.let { minOf(maxHeight, maxWidth / it) } ?: maxHeight
@@ -66,28 +67,40 @@ internal fun SubtitleLayer(
     }
 }
 
+/** The player already shows its lines early when it should. Late ones come out of the history. */
 @Composable
-private fun videoCues(player: Player): List<Cue> {
-    var cues by remember(player) { mutableStateOf<List<Cue>>(player.currentCues.cues) }
+private fun videoCues(player: Player, offsetMs: Long): List<Cue> {
+    // Always recorded, so the lines do not disappear when the user starts to move them.
+    val history = remember(player) { CueHistory(player) }
+    var latest by remember(player) { mutableStateOf<List<Cue>>(player.currentCues.cues) }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onCues(cueGroup: CueGroup) {
-                cues = cueGroup.cues
+                latest = cueGroup.cues
             }
         }
+        player.addListener(history)
         player.addListener(listener)
-        onDispose { player.removeListener(listener) }
+        onDispose {
+            player.removeListener(history)
+            player.removeListener(listener)
+        }
     }
-    return cues
+    return if (offsetMs <= 0) latest else polledCues(player, offsetMs) { history.cues(offsetMs) }
 }
 
 @Composable
-private fun fileCues(player: Player, file: SubtitleFile): List<Cue> {
-    var cues by remember(player, file) { mutableStateOf(file.cuesAt(player.currentPosition)) }
-    LaunchedEffect(player, file) {
+private fun fileCues(player: Player, file: SubtitleFile, offsetMs: Long): List<Cue> =
+    polledCues(player, file, offsetMs) { file.cuesAt(player.currentPosition - offsetMs) }
+
+/** The player does not report its position, so [read] runs several times a second. */
+@Composable
+private fun polledCues(vararg keys: Any, read: () -> List<Cue>): List<Cue> {
+    var cues by remember(*keys) { mutableStateOf(read()) }
+    LaunchedEffect(*keys) {
         while (true) {
-            delay(FILE_INTERVAL_MS)
-            cues = file.cuesAt(player.currentPosition)
+            delay(POLL_INTERVAL_MS)
+            cues = read()
         }
     }
     return cues
@@ -126,5 +139,5 @@ private fun CueView(cues: List<Cue>, settings: PlayerSettings, small: Boolean, m
     )
 }
 
-private const val FILE_INTERVAL_MS = 100L
+private const val POLL_INTERVAL_MS = 100L
 private const val TEXT_SIZE_SP = 18f

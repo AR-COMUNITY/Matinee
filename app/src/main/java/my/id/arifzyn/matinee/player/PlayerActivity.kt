@@ -88,6 +88,8 @@ class PlayerActivity : ComponentActivity() {
                         onPickSubtitle = ::openSubtitlePicker,
                         onSubtitleSize = viewModel::setSubtitleSize,
                         onSubtitlePosition = viewModel::setSubtitlePosition,
+                        onSubtitleOffset = viewModel::setSubtitleOffset,
+                        onSleepTimer = viewModel::setSleepTimer,
                         onStartOver = viewModel::startOver,
                         onResumeNoticeShown = viewModel::onResumeNoticeShown,
                     ),
@@ -99,6 +101,7 @@ class PlayerActivity : ComponentActivity() {
                             SubtitleLayer(
                                 player = player,
                                 file = uiState.subtitleFile?.takeIf { it.active }?.file,
+                                offsetMs = uiState.subtitleOffsetMs,
                                 settings = uiState.settings,
                                 aspectRatio = aspectRatio.takeIf { layout.fitMode == FitMode.Fit },
                                 coveredHeight = layout.coveredHeight,

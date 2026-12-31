@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.progressSemantics
@@ -38,6 +39,9 @@ internal sealed interface GestureFeedback {
     data object Volume : GestureFeedback
     data class Seek(val fromMs: Long, val toMs: Long) : GestureFeedback
     data class Skip(val forward: Boolean) : GestureFeedback
+
+    /** Plays faster while the finger stays down. */
+    data object Fast : GestureFeedback
 }
 
 @Composable
@@ -47,19 +51,28 @@ internal fun GestureFeedbackOverlay(feedback: GestureFeedback, levels: PlayerLev
             GestureFeedback.Brightness -> BrightnessBar(levels, Modifier.align(Alignment.CenterStart))
             GestureFeedback.Volume -> VolumeBar(levels, Modifier.align(Alignment.CenterEnd))
             is GestureFeedback.Seek -> SeekPreview(feedback, Modifier.align(Alignment.Center))
+            // At the top, because the picture is still being watched.
+            GestureFeedback.Fast -> FeedbackBox(
+                Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = 16.dp),
+            ) {
+                FeedbackLabel(formatSpeed(HOLD_SPEED))
+            }
             is GestureFeedback.Skip -> FeedbackBox(
                 Modifier.align(BiasAlignment(if (feedback.forward) 0.6f else -0.6f, 0f)),
             ) {
-                Text(
-                    text = stringResource(
+                FeedbackLabel(
+                    stringResource(
                         if (feedback.forward) R.string.player_skip_forward_label else R.string.player_skip_back_label,
                     ),
-                    style = MatineeTheme.typography.sectionTitle,
-                    color = MatineeTheme.colors.textPrimary,
                 )
             }
         }
     }
+}
+
+@Composable
+private fun FeedbackLabel(text: String) {
+    Text(text = text, style = MatineeTheme.typography.sectionTitle, color = MatineeTheme.colors.textPrimary)
 }
 
 @Composable

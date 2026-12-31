@@ -78,6 +78,8 @@ data class PlayerActions(
     val onPickSubtitle: () -> Unit = {},
     val onSubtitleSize: (Int) -> Unit = {},
     val onSubtitlePosition: (Int) -> Unit = {},
+    val onSubtitleOffset: (Long) -> Unit = {},
+    val onSleepTimer: (Int?) -> Unit = {},
     val onStartOver: () -> Unit = {},
     val onResumeNoticeShown: () -> Unit = {},
 )
@@ -258,7 +260,7 @@ private fun ControlsOverlay(
         )
     }
     gestures.feedback?.let { GestureFeedbackOverlay(it, levels) }
-    if (gestures.feedback == null) LoadingIndicator(playback)
+    if (gestures.feedback == null || gestures.feedback == GestureFeedback.Fast) LoadingIndicator(playback)
 }
 
 @Composable

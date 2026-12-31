@@ -10,6 +10,7 @@
 | 06 Release | done | 2026-12-31 | Tested on a phone by the user. The user still has to create the release key |
 | 07 Download | done | 2026-12-31 | Tested on a phone by the user. Unit tests download real MP4 and HLS files from a local server and play them with the server off |
 | 08 Backup | done | 2026-12-31 | Added after the kit, at the user's request. Tested on a phone by the user |
+| 09 Player comfort | built, phone test pending | 2026-12-31 | Added after the kit, at the user's request. Build, lint, and unit tests pass. Not yet tested on a phone |
 
 ## Decisions
 
@@ -88,9 +89,18 @@
 - Videos on the phone are found again by name and size. Their MediaStore IDs alone could point to another video on another phone
 - Entries in a backup pass the same link and header checks as typed ones, so an edited file cannot make the app open its own files
 - Settings are not part of a backup. Android keeps those in its own backup
+- Media3 cannot move subtitles. For earlier lines the text renderer is told a later position. For later lines the screen holds them back, because a renderer that lags behind would keep the video from ending
+- The wrapped text renderer no longer hears from ExoPlayer where the video ends, so it counts as ended once everything was read. Check this again when Media3 is updated
+- Moved subtitles belong to one video and are not stored
+- The sleep timer belongs to the app, not to a video. It pauses once and never interrupts a video that is started afterwards
+- Holding a finger on the picture gives 2x, but not while paused and not on live streams. A drag during the hold does nothing
+- `DESIGN.md` lists three tabs in the playback panel. Timer is a fourth one, because the panel already holds what is changed during playback
 
 ## Known issues
 
+- Phase 09 still needs a check on a real phone: the timer with the screen off, moved subtitles in a stream and in a file, and holding for 2x on a slow phone
+- When subtitles from the video come later, the lines right after a jump are missing for as long as they were moved. Subtitles from a file do not have this
+- When subtitles from a stream come earlier, lines that are not loaded yet appear once they are
 - Videos that were opened from another app, and videos that were renamed or changed since the backup, are not found again
 - After the phone restarts, or after Android stops the service, downloads continue when Matinee is opened. Android 15 and above allow about six hours per day in the background
 - A link that expired cannot be replaced inside a download. A new link starts a new download

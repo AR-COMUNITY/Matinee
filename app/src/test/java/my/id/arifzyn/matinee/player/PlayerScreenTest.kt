@@ -1,5 +1,6 @@
 package my.id.arifzyn.matinee.player
 
+import android.os.SystemClock
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -7,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.doubleClick
@@ -15,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -30,6 +33,8 @@ import my.id.arifzyn.matinee.core.playback.PlaybackError
 import my.id.arifzyn.matinee.core.playback.PlaybackState
 import my.id.arifzyn.matinee.core.playback.PlaybackStatus
 import my.id.arifzyn.matinee.core.playback.QualityOption
+import my.id.arifzyn.matinee.core.playback.RunningTimer
+import my.id.arifzyn.matinee.core.playback.SubtitleOption
 import my.id.arifzyn.matinee.core.playback.TrackOptions
 
 @RunWith(RobolectricTestRunner::class)
@@ -53,6 +58,8 @@ class PlayerScreenTest {
     private val calls = mutableListOf<String>()
     private var tracks by mutableStateOf(TrackOptions())
     private var resumedFromMs by mutableStateOf<Long?>(null)
+    private var subtitleOffsetMs by mutableStateOf(0L)
+    private var sleepTimer by mutableStateOf<RunningTimer?>(null)
     private var small by mutableStateOf(false)
     private val levels = object : PlayerLevels {
         override var brightness by mutableFloatStateOf(0.5f)
@@ -194,6 +201,84 @@ class PlayerScreenTest {
     }
 
     @Test
+    fun holdingPlaysFasterUntilTheFingerLifts() {
+        playback = playback.copy(speed = 1.25f)
+        show()
+        rule.onRoot().performTouchInput { down(Offset(width * 0.75f, height * 0.3f)) }
+        rule.mainClock.advanceTimeBy(1_000)
+        assertEquals(listOf("speed 2.0"), calls)
+        rule.onNodeWithText("2x").assertIsDisplayed()
+        // The player reports the new speed, which must not become the one to go back to.
+        playback = playback.copy(speed = 2f)
+        rule.onRoot().performTouchInput { repeat(5) { moveBy(Offset(0f, -height * 0.1f)) } }
+        rule.mainClock.advanceTimeBy(500)
+        assertEquals("Moving does nothing else", 0.5f, levels.volume)
+        rule.onRoot().performTouchInput { up() }
+        rule.mainClock.advanceTimeBy(500)
+        assertEquals(listOf("speed 2.0", "speed 1.25"), calls)
+        rule.onNodeWithText("2x").assertDoesNotExist()
+    }
+
+    @Test
+    fun theSpeedReturnsWhenAHoldIsInterrupted() {
+        show()
+        rule.onRoot().performTouchInput { down(Offset(width * 0.5f, height * 0.3f)) }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onRoot().performTouchInput { cancel() }
+        rule.mainClock.advanceTimeBy(100)
+        assertEquals(listOf("speed 2.0", "speed 1.0"), calls)
+
+        rule.onRoot().performTouchInput { down(Offset(width * 0.5f, height * 0.3f)) }
+        rule.mainClock.advanceTimeBy(1_000)
+        playback = PlaybackState(status = PlaybackStatus.Error, error = PlaybackError.NoConnection)
+        rule.mainClock.advanceTimeBy(500)
+        assertEquals(listOf("speed 2.0", "speed 1.0", "speed 2.0", "speed 1.0"), calls)
+    }
+
+    @Test
+    fun holdingChangesNothingOnLiveStreams() {
+        playback = playback.copy(isLive = true)
+        show()
+        rule.onRoot().performTouchInput { down(Offset(width * 0.5f, height * 0.3f)) }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onRoot().performTouchInput { up() }
+        assertEquals(emptyList<String>(), calls)
+    }
+
+    @Test
+    fun subtitlesMoveInSteps() {
+        showPaused()
+        rule.onNodeWithContentDescription("Pengaturan putar").performClick()
+        rule.onNodeWithText("Waktu subtitle").assertDoesNotExist()
+        tracks = TrackOptions(subtitles = listOf(SubtitleOption("s", null, "id", "VTT")), selectedSubtitle = "s")
+        rule.onNodeWithText("Sesuai aslinya").assertExists()
+        rule.onNodeWithContentDescription("Perlambat subtitle 0,1 detik").performScrollTo().performClick()
+        subtitleOffsetMs = -29_500
+        rule.onNodeWithText("29,5 detik lebih cepat").assertExists()
+        rule.onNodeWithContentDescription("Percepat subtitle 1 detik").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("Percepat subtitle 0,1 detik").performScrollTo().performClick()
+        rule.onNodeWithContentDescription("Kembalikan waktu subtitle").performScrollTo().performClick()
+        assertEquals(listOf("offset 100", "offset -29600", "offset 0"), calls)
+    }
+
+    @Test
+    fun timerShowsWhatIsLeft() {
+        showPaused()
+        rule.onNodeWithContentDescription("Pengaturan putar").performClick()
+        rule.onNodeWithText("Timer").performClick()
+        rule.onNodeWithText("Mati").assertIsSelected()
+        rule.onNodeWithText("30 menit").performScrollTo().performClick()
+        // The clock of the countdown never stops, so the test moves it by hand.
+        rule.mainClock.autoAdvance = false
+        sleepTimer = RunningTimer(30, SystemClock.elapsedRealtime() + 13 * 60_000L + 5_000)
+        rule.waitForIdle()
+        rule.mainClock.advanceTimeBy(500)
+        rule.onNodeWithText("sisa 14 menit").assertExists()
+        rule.onNodeWithText("Mati").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf("timer 30", "timer null"), calls)
+    }
+
+    @Test
     fun lockIgnoresGesturesUntilUnlocked() {
         showPaused()
         rule.onNodeWithText("Kunci layar").performClick()
@@ -279,7 +364,14 @@ class PlayerScreenTest {
         rule.mainClock.autoAdvance = !playback.isPlaying && playback.status != PlaybackStatus.Loading
         rule.setContent {
             PlayerScreen(
-                uiState = PlayerUiState(title = "Camping", playback = playback, tracks = tracks, resumedFromMs = resumedFromMs),
+                uiState = PlayerUiState(
+                    title = "Camping",
+                    playback = playback,
+                    tracks = tracks,
+                    resumedFromMs = resumedFromMs,
+                    subtitleOffsetMs = subtitleOffsetMs,
+                    sleepTimer = sleepTimer,
+                ),
                 actions = PlayerActions(
                     onRetry = { retries++ },
                     onSkipBack = { calls += "back" },
@@ -290,6 +382,8 @@ class PlayerScreenTest {
                     onSpeed = { calls += "speed $it" },
                     onSelectQuality = { calls += "quality $it" },
                     onSelectAudio = { calls += "audio $it" },
+                    onSubtitleOffset = { calls += "offset $it" },
+                    onSleepTimer = { calls += "timer $it" },
                 ),
                 levels = levels,
                 inPictureInPicture = small,

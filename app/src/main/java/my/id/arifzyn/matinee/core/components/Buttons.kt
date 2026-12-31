@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import my.id.arifzyn.matinee.core.theme.MatineeTheme
 
@@ -43,6 +44,7 @@ fun SecondaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     containerColor: Color = MatineeTheme.colors.surface,
+    sidePadding: Dp = ButtonPadding,
 ) {
     MatineeButton(
         text = text,
@@ -56,6 +58,7 @@ fun SecondaryButton(
             disabledContainerColor = MatineeTheme.colors.surface,
             disabledContentColor = MatineeTheme.colors.textSecondary,
         ),
+        sidePadding = sidePadding,
     )
 }
 
@@ -67,6 +70,7 @@ private fun MatineeButton(
     fontWeight: FontWeight,
     colors: ButtonColors,
     modifier: Modifier = Modifier,
+    sidePadding: Dp = ButtonPadding,
 ) {
     Button(
         onClick = onClick,
@@ -75,7 +79,7 @@ private fun MatineeButton(
         shape = MatineeTheme.shapes.control,
         colors = colors,
         elevation = null,
-        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 8.dp),
+        contentPadding = PaddingValues(horizontal = sidePadding, vertical = 8.dp),
     ) {
         Text(
             text = text,
@@ -85,3 +89,5 @@ private fun MatineeButton(
         )
     }
 }
+
+private val ButtonPadding = 22.dp

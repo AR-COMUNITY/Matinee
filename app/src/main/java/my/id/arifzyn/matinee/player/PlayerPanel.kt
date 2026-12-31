@@ -43,6 +43,7 @@ private enum class PanelTab(@param:StringRes val label: Int) {
     Quality(R.string.panel_quality),
     Audio(R.string.panel_audio),
     Subtitle(R.string.panel_subtitle),
+    Timer(R.string.panel_timer),
 }
 
 /** Only shows a tab when there is something to choose. Subtitles can always come from a file. */
@@ -50,6 +51,7 @@ private fun TrackOptions.tabs() = listOfNotNull(
     PanelTab.Quality.takeIf { qualities.size > 1 },
     PanelTab.Audio.takeIf { audio.isNotEmpty() },
     PanelTab.Subtitle,
+    PanelTab.Timer,
 )
 
 @Composable
@@ -97,6 +99,7 @@ internal fun PlayerPanel(
                 PanelTab.Quality -> QualityList(uiState.tracks, actions.onSelectQuality)
                 PanelTab.Audio -> AudioList(uiState.tracks, actions.onSelectAudio)
                 PanelTab.Subtitle -> SubtitleList(uiState, actions)
+                PanelTab.Timer -> SleepTimerList(uiState.sleepTimer, actions.onSleepTimer)
             }
         }
     }
@@ -173,6 +176,10 @@ private fun SubtitleList(uiState: PlayerUiState, actions: PlayerActions) {
             .padding(horizontal = Dimens.ScreenPadding, vertical = 8.dp),
     )
     HorizontalDivider(Modifier.padding(vertical = 8.dp), color = MatineeTheme.colors.divider)
+    // Only helps while there are subtitles to compare with the sound.
+    if (file?.active == true || fromVideo != null) {
+        SubtitleTimingRow(uiState.subtitleOffsetMs, actions.onSubtitleOffset)
+    }
     PercentRow(
         title = stringResource(R.string.subtitle_size),
         value = uiState.settings.subtitleSize,

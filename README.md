@@ -9,7 +9,9 @@ Pemutar video Android untuk file di HP dan link online (HLS dan MP4). Tanpa akun
 - **Unduhan:** simpan video MP4 dan HLS dari link untuk ditonton tanpa internet, dengan pilihan kualitas, audio, dan subtitle
 - **Cadangan:** simpan link, riwayat, dan favorit ke file, dengan sandi kalau mau, lalu pulihkan lagi
 - **Lanjut nonton:** posisi terakhir diingat, dengan pilihan mulai dari awal
-- **Pemutar:** gestur, kunci layar, kecepatan 0,5x sampai 2x, pilihan kualitas, audio, dan subtitle
+- **Pemutar:** gestur, kunci layar, kecepatan 0,5x sampai 2x, tahan layar untuk 2x, pilihan kualitas, audio, dan subtitle
+- **Waktu subtitle** bisa digeser sampai 30 detik lebih cepat atau lebih lambat
+- **Timer tidur** 15, 30, atau 60 menit
 - **Subtitle dari file:** SRT, VTT, dan ASS (ASS tampil sebagai teks biasa)
 - **Gambar dalam gambar** dan **audio latar belakang**
 - **Riwayat** yang bisa dihapus atau dijeda

@@ -286,6 +286,17 @@
     <string name="panel_quality">Kualitas</string>
     <string name="panel_audio">Audio</string>
     <string name="panel_subtitle">Subtitle</string>
+    <string name="panel_timer">Timer</string>
+    <string name="timer_description">Video dijeda saat waktunya habis, juga dengan layar mati.</string>
+    <string name="timer_off">Mati</string>
+    <string name="timer_remaining">sisa %1$s</string>
+    <string name="subtitle_timing">Waktu subtitle</string>
+    <string name="subtitle_timing_normal">Sesuai aslinya</string>
+    <string name="subtitle_timing_earlier">%1$s detik lebih cepat</string>
+    <string name="subtitle_timing_later">%1$s detik lebih lambat</string>
+    <string name="subtitle_timing_reset">Kembalikan waktu subtitle</string>
+    <string name="subtitle_earlier">Percepat subtitle %1$s detik</string>
+    <string name="subtitle_later">Perlambat subtitle %1$s detik</string>
     <string name="quality_auto">Otomatis</string>
     <string name="quality_auto_note">ikut koneksi</string>
     <string name="quality_low_note">hemat kuota</string>

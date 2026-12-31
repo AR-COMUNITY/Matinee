@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.delay
 import my.id.arifzyn.matinee.core.playback.PlaybackState
 
@@ -17,6 +19,8 @@ private const val SEEK_SPAN_MS = 120_000L
 
 /** A drag over this part of the height goes from silent to full. */
 private const val LEVEL_SPAN = 0.7f
+
+internal const val HOLD_SPEED = 2f
 
 /** Turns gestures into player actions, and remembers what to show for them. */
 internal class GestureState : PlayerGestureListener {
@@ -32,8 +36,12 @@ internal class GestureState : PlayerGestureListener {
     lateinit var levels: PlayerLevels
     lateinit var actions: PlayerActions
     lateinit var tapAction: () -> Unit
+    lateinit var holdStarted: () -> Unit
 
     private var startLevel = 0f
+
+    /** The speed to go back to after a hold. */
+    private var speedBefore: Float? = null
 
     override val canSeek: Boolean get() = playback.isSeekable && playback.durationMs != null
 
@@ -43,6 +51,25 @@ internal class GestureState : PlayerGestureListener {
         if (right) actions.onSkipForward() else actions.onSkipBack()
         feedback = GestureFeedback.Skip(forward = right)
         skips++
+    }
+
+    override val isHolding: Boolean get() = speedBefore != null
+
+    override fun onHoldStart(): Boolean {
+        // A live stream has nothing ahead to play faster.
+        if (!playback.isPlaying || playback.isLive) return false
+        speedBefore = playback.speed
+        actions.onSpeed(HOLD_SPEED)
+        feedback = GestureFeedback.Fast
+        holdStarted()
+        return true
+    }
+
+    override fun onHoldEnd() {
+        val speed = speedBefore ?: return
+        speedBefore = null
+        feedback = null
+        actions.onSpeed(speed)
     }
 
     override fun onDragStart(kind: DragKind) {
@@ -96,6 +123,8 @@ internal fun rememberGestureState(
     state.levels = levels
     state.actions = actions
     state.tapAction = onTap
+    val haptics = LocalHapticFeedback.current
+    state.holdStarted = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
     LaunchedEffect(state.skips) {
         delay(SKIP_FEEDBACK_MS)
         state.hideSkip()
