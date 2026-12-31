@@ -24,11 +24,15 @@ import my.id.arifzyn.matinee.core.theme.MatineeTheme
 @Composable
 fun SettingsRoute(viewModel: SettingsViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    SettingsScreen(uiState = uiState)
+    SettingsScreen(uiState = uiState, footer = { DebugSettingsSection() })
 }
 
 @Composable
-fun SettingsScreen(uiState: SettingsUiState, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    uiState: SettingsUiState,
+    modifier: Modifier = Modifier,
+    footer: @Composable () -> Unit = {},
+) {
     Column(modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         ScreenTitle(text = stringResource(R.string.nav_settings))
         Column(
@@ -49,5 +53,6 @@ fun SettingsScreen(uiState: SettingsUiState, modifier: Modifier = Modifier) {
                 color = MatineeTheme.colors.textSecondary,
             )
         }
+        footer()
     }
 }

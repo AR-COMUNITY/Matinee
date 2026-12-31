@@ -1,0 +1,113 @@
+package my.id.arifzyn.matinee.player
+
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.graphics.Color
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dagger.hilt.android.AndroidEntryPoint
+import my.id.arifzyn.matinee.core.playback.PlayableItem
+import my.id.arifzyn.matinee.core.playback.toBundle
+import my.id.arifzyn.matinee.core.playback.toPlayableItem
+import my.id.arifzyn.matinee.core.theme.MatineeTheme
+
+/**
+ * The player has its own activity so that rotation and hidden system bars never affect the rest of
+ * the app, and so that back returns to the file manager after "open with".
+ */
+@AndroidEntryPoint
+class PlayerActivity : ComponentActivity() {
+
+    private val viewModel: PlayerViewModel by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+        )
+        super.onCreate(savedInstanceState)
+        hideSystemBars()
+        if (!viewModel.isOpen) openFrom(intent)
+        setContent {
+            val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+            val player by viewModel.player.collectAsStateWithLifecycle()
+            val aspectRatio = uiState.playback.videoAspectRatio
+            LaunchedEffect(aspectRatio) { aspectRatio?.let(::matchOrientation) }
+
+            MatineeTheme {
+                PlayerScreen(
+                    uiState = uiState,
+                    actions = PlayerActions(
+                        onBack = ::finish,
+                        onTogglePlay = viewModel::togglePlay,
+                        onSkipBack = viewModel::skipBack,
+                        onSkipForward = viewModel::skipForward,
+                        onSeek = viewModel::seekTo,
+                        onRetry = viewModel::retry,
+                    ),
+                    video = { fitMode -> VideoSurface(player = player, fitMode = fitMode) },
+                )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        viewModel.onNewRequest()
+        openFrom(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.onStart()
+    }
+
+    override fun onStop() {
+        viewModel.onStop()
+        super.onStop()
+    }
+
+    private fun openFrom(intent: Intent) {
+        val uri = intent.data
+        val item = intent.getBundleExtra(EXTRA_ITEM)?.toPlayableItem()
+        when {
+            intent.action == Intent.ACTION_VIEW && uri != null -> viewModel.openExternal(uri)
+            item != null -> viewModel.open(item)
+            else -> finish()
+        }
+    }
+
+    private fun hideSystemBars() {
+        WindowCompat.getInsetsController(window, window.decorView).run {
+            systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    private fun matchOrientation(aspectRatio: Float) {
+        requestedOrientation = when {
+            aspectRatio > 1f -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            aspectRatio < 1f -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            else -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+        }
+    }
+
+    companion object {
+        private const val EXTRA_ITEM = "item"
+
+        fun intent(context: Context, item: PlayableItem): Intent =
+            Intent(context, PlayerActivity::class.java).putExtra(EXTRA_ITEM, item.toBundle())
+    }
+}

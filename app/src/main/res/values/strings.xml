@@ -15,4 +15,37 @@
     <string name="settings_app_version">Versi aplikasi</string>
 
     <string name="action_retry">Coba lagi</string>
+    <string name="action_back">Kembali</string>
+
+    <string name="player_untitled">Video</string>
+    <string name="player_play">Putar</string>
+    <string name="player_pause">Jeda</string>
+    <string name="player_replay">Putar ulang</string>
+    <string name="player_skip_back">Mundur 10 detik</string>
+    <string name="player_skip_forward">Maju 10 detik</string>
+    <string name="player_skip_back_label" translatable="false">-10</string>
+    <string name="player_skip_forward_label" translatable="false">+10</string>
+    <string name="player_position">Posisi video</string>
+    <string name="player_position_state">%1$s dari %2$s</string>
+    <string name="player_loading">Memuat video</string>
+    <string name="player_live">Langsung</string>
+    <string name="player_show_controls">Tampilkan kontrol</string>
+    <string name="player_hide_controls">Sembunyikan kontrol</string>
+    <string name="player_fit">Pas layar</string>
+    <string name="player_crop">Potong</string>
+    <string name="player_stretch">Regangkan</string>
+    <string name="player_fit_action">Ubah ukuran gambar</string>
+
+    <string name="error_no_connection_title">Tidak bisa terhubung</string>
+    <string name="error_no_connection_message">Periksa internet kamu, lalu coba lagi.</string>
+    <string name="error_not_found_title">Link tidak ditemukan</string>
+    <string name="error_not_found_message">Link ini salah atau sudah kedaluwarsa. Minta link baru, lalu coba lagi.</string>
+    <string name="error_access_refused_title">Akses ditolak</string>
+    <string name="error_access_refused_message">Matinee tidak diizinkan membuka video ini. Kalau dari link, link itu mungkin sudah kedaluwarsa.</string>
+    <string name="error_unsupported_title">Format tidak didukung</string>
+    <string name="error_unsupported_message">HP ini tidak bisa memutar format video tersebut.</string>
+    <string name="error_file_missing_title">File tidak ditemukan</string>
+    <string name="error_file_missing_message">Video ini mungkin sudah dihapus atau dipindahkan.</string>
+    <string name="error_unknown_title">Video gagal diputar</string>
+    <string name="error_unknown_message">Terjadi kesalahan saat memutar video ini.</string>
 </resources>

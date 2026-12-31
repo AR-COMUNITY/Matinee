@@ -2,8 +2,8 @@
 
 | Phase | Status | Date | Notes |
 |---|---|---|---|
-| 01 Foundation | built, phone test pending | 2026-12-31 | Build, lint, and unit tests pass. No phone or emulator was available |
-| 02 Core player | todo | | |
+| 01 Foundation | done | 2026-12-31 | Tested on a phone by the user |
+| 02 Core player | built, phone test pending | 2026-12-31 | Build, lint, and unit tests pass. Tests play real MP4 and HLS files through the service with simulated codecs |
 | 03 Local library | todo | | |
 | 04 Online | todo | | |
 | 05 Full player | todo | | |
@@ -19,10 +19,21 @@
 - `DESIGN.md` has no style for buttons and tabs, so 16 and 15 sp come from the mockups
 - The bottom bar is custom: the Material one has a fixed height that cuts off large text, plus an indicator pill
 - Text fields use the `TextFieldState` API, because the value-based one is deprecated
+- Plain HTTP is allowed for the whole app, because people enter their own servers. Redirects between http and https are followed
+- The player is its own activity, so orientation and hidden system bars stay out of the other screens, and back returns to the file manager after "open with"
+- `PlaybackService` is not exported: only this app connects. System media controls still work through the platform session
+- Leaving the player with back unloads the video. Going home or switching apps pauses it
+- Playback resumes by itself when the phone gets its network back. If the phone is online and the server fails, the user retries
+- Media3 logging is off in every build, because its messages can contain stream URLs
+- The HTTP status is read from the error message: `MediaController` drops everything else. `PlaybackErrorTest` guards this on upgrades
+- `PlayableItem.headers` exists but is not sent yet. Phase 04 applies it
+- Speed, PiP, settings, lock, brightness, and volume from the mockup are left out until Phase 05
+- The debug build has a link tester on Setelan, in `src/debug`. Release has an empty version
 - Robolectric was added for tests only, to check navigation without a device
-- Room, DataStore, Coil, and Media3 are not in the catalog yet. Add each in the phase that uses it
+- Room, DataStore, and Coil are not in the catalog yet. Add each in the phase that uses it
 - Font and icon licenses ship in `assets/licenses`
 
 ## Known issues
 
-- Phase 01 still needs a check on a real phone: cold start without a white flash, splash, icon, and insets with a notch and both navigation modes
+- Phase 02 still needs a check on a real phone: real decoding, rotation, audio focus, headphone removal, and switching between Wi-Fi and mobile data
+- Debug APKs from a new cloud container have a new signing key, so the old debug app must be uninstalled first
