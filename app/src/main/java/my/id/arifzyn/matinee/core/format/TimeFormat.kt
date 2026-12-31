@@ -1,4 +1,4 @@
-package my.id.arifzyn.matinee.player
+package my.id.arifzyn.matinee.core.format
 
 import java.util.Locale
 

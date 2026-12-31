@@ -3,8 +3,8 @@
 | Phase | Status | Date | Notes |
 |---|---|---|---|
 | 01 Foundation | done | 2026-12-31 | Tested on a phone by the user |
-| 02 Core player | built, phone test pending | 2026-12-31 | Build, lint, and unit tests pass. Tests play real MP4 and HLS files through the service with simulated codecs |
-| 03 Local library | todo | | |
+| 02 Core player | done | 2026-12-31 | Tested on a phone by the user. Unit tests play real MP4 and HLS files through the service with simulated codecs |
+| 03 Local library | built, phone test pending | 2026-12-31 | Build, lint, and unit tests pass. Tests use a fake MediaStore |
 | 04 Online | todo | | |
 | 05 Full player | todo | | |
 | 06 Release | todo | | |
@@ -30,10 +30,17 @@
 - Speed, PiP, settings, lock, brightness, and volume from the mockup are left out until Phase 05
 - The debug build has a link tester on Setelan, in `src/debug`. Release has an empty version
 - Robolectric was added for tests only, to check navigation without a device
-- Room, DataStore, and Coil are not in the catalog yet. Add each in the phase that uses it
+- Coil was added for thumbnails and DataStore for the sort choice. Room is not in the catalog yet, Phase 04 adds it
+- Thumbnails come from the system, which also caches them on disk. Coil only keeps them in memory, so `coil-video` is not needed
+- "Newest" means the date a video was added to the phone. The sort choice applies to the video list and to every folder. Folders are always ordered by name
+- Search covers all videos and replaces the tabs while it is open
+- The queue is the list as shown, and the next video starts by itself. It stays in memory, because a long list does not fit in an Intent
+- Android 11 and above confirm a deletion with the system dialog. Below that the app asks first, and Android 10 adds its own dialog
+- The Favorit tab and the hero from the mockup are left out until Phase 06
 - Font and icon licenses ship in `assets/licenses`
 
 ## Known issues
 
-- Phase 02 still needs a check on a real phone: real decoding, rotation, audio focus, headphone removal, and switching between Wi-Fi and mobile data
+- Phase 03 still needs a check on a real phone: the permission dialogs, thumbnails, deletion, sharing, first load time, and scrolling with many videos
+- After the system closes the app, the player comes back to the same video but without the rest of its queue
 - Debug APKs from a new cloud container have a new signing key, so the old debug app must be uninstalled first

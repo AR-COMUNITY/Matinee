@@ -19,7 +19,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import my.id.arifzyn.matinee.core.theme.MatineeTheme
-import my.id.arifzyn.matinee.library.LibraryScreen
+import my.id.arifzyn.matinee.library.FOLDER_ROUTE
+import my.id.arifzyn.matinee.library.FolderRoute
+import my.id.arifzyn.matinee.library.LibraryRoute
+import my.id.arifzyn.matinee.library.folderRoute
 import my.id.arifzyn.matinee.online.OnlineScreen
 import my.id.arifzyn.matinee.settings.SettingsRoute
 
@@ -28,8 +31,9 @@ private const val FADE_MILLIS = 200
 @Composable
 fun MatineeApp(navController: NavHostController = rememberNavController()) {
     val currentEntry by navController.currentBackStackEntryAsState()
-    val selected = TopLevelDestination.entries
-        .firstOrNull { it.route == currentEntry?.destination?.route }
+    val route = currentEntry?.destination?.route
+    // Everything that is not a tab itself opens from Video.
+    val selected = TopLevelDestination.entries.firstOrNull { it.route == route }
         ?: TopLevelDestination.Video
 
     Scaffold(
@@ -38,7 +42,13 @@ fun MatineeApp(navController: NavHostController = rememberNavController()) {
             WindowInsetsSides.Top + WindowInsetsSides.Horizontal,
         ),
         bottomBar = {
-            MatineeBottomBar(selected = selected, onSelect = navController::navigateToTopLevel)
+            MatineeBottomBar(selected = selected, onSelect = { tab ->
+                if (tab == selected) {
+                    navController.popBackStack(tab.route, inclusive = false)
+                } else {
+                    navController.navigateToTopLevel(tab)
+                }
+            })
         },
     ) { innerPadding ->
         NavHost(
@@ -50,7 +60,12 @@ fun MatineeApp(navController: NavHostController = rememberNavController()) {
             enterTransition = { fadeIn(tween(FADE_MILLIS)) },
             exitTransition = { fadeOut(tween(FADE_MILLIS)) },
         ) {
-            composable(TopLevelDestination.Video.route) { LibraryScreen() }
+            composable(TopLevelDestination.Video.route) {
+                LibraryRoute(
+                    onOpenFolder = { id -> navController.navigate(folderRoute(id)) { launchSingleTop = true } },
+                )
+            }
+            composable(FOLDER_ROUTE) { FolderRoute(onBack = navController::popBackStack) }
             composable(TopLevelDestination.Online.route) { OnlineScreen() }
             composable(TopLevelDestination.Settings.route) { SettingsRoute() }
         }

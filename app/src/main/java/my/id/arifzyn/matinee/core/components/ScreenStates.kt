@@ -2,6 +2,7 @@ package my.id.arifzyn.matinee.core.components
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import my.id.arifzyn.matinee.R
@@ -30,8 +34,26 @@ fun EmptyState(
     title: String,
     message: String,
     modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: () -> Unit = {},
 ) {
-    CenteredMessage(icon = icon, title = title, message = message, modifier = modifier)
+    CenteredMessage(icon = icon, title = title, message = message, modifier = modifier) {
+        if (actionLabel != null) {
+            Spacer(Modifier.height(24.dp))
+            PrimaryButton(text = actionLabel, onClick = onAction)
+        }
+    }
+}
+
+@Composable
+fun LoadingState(description: String, modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        CircularProgressIndicator(
+            modifier = Modifier.size(32.dp).semantics { contentDescription = description },
+            color = MatineeTheme.colors.textSecondary,
+            strokeWidth = 2.dp,
+        )
+    }
 }
 
 /** Leave [onRetry] null when trying again cannot help. */

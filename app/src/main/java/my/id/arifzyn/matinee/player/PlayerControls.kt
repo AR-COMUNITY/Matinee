@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -30,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import my.id.arifzyn.matinee.R
+import my.id.arifzyn.matinee.core.components.MatineeIconButton
 import my.id.arifzyn.matinee.core.playback.PlaybackState
 import my.id.arifzyn.matinee.core.playback.PlaybackStatus
 import my.id.arifzyn.matinee.core.theme.Dimens
@@ -85,17 +87,11 @@ internal fun PlayerTopBar(title: String, onBack: () -> Unit, modifier: Modifier 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        val description = stringResource(R.string.action_back)
-        Box(
-            modifier = Modifier
-                .size(Dimens.TouchTarget)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = onBack)
-                .semantics { contentDescription = description },
-            contentAlignment = Alignment.Center,
-        ) {
-            PlayerIcon(R.drawable.ic_chevron_left, size = 24)
-        }
+        MatineeIconButton(
+            icon = R.drawable.ic_chevron_left,
+            description = stringResource(R.string.action_back),
+            onClick = onBack,
+        )
         Text(
             text = title,
             style = MatineeTheme.typography.sectionTitle,
@@ -113,11 +109,24 @@ private fun CenterControls(
     actions: PlayerActions,
     modifier: Modifier = Modifier,
 ) {
+    val inQueue = playback.hasPrevious || playback.hasNext
     Row(
-        modifier = modifier,
+        // Wide screens get the full gaps. Narrow ones share what is left.
+        modifier = modifier
+            .padding(horizontal = 8.dp)
+            .widthIn(max = if (inQueue) 468.dp else 284.dp)
+            .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(44.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
+        if (inQueue) {
+            MatineeIconButton(
+                icon = R.drawable.ic_skip_back,
+                description = stringResource(R.string.player_previous),
+                enabled = playback.hasPrevious,
+                onClick = actions.onPrevious,
+            )
+        }
         SkipButton(
             label = stringResource(R.string.player_skip_back_label),
             description = stringResource(R.string.player_skip_back),
@@ -131,6 +140,14 @@ private fun CenterControls(
             enabled = playback.isSeekable,
             onClick = actions.onSkipForward,
         )
+        if (inQueue) {
+            MatineeIconButton(
+                icon = R.drawable.ic_skip_forward,
+                description = stringResource(R.string.player_next),
+                enabled = playback.hasNext,
+                onClick = actions.onNext,
+            )
+        }
     }
 }
 

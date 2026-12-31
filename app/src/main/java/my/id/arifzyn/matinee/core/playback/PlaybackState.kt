@@ -10,6 +10,10 @@ enum class PlaybackStatus { Idle, Loading, Ready, Ended, Error }
 
 data class PlaybackState(
     val status: PlaybackStatus = PlaybackStatus.Idle,
+    /** The [PlayableItem.id] that is loaded. */
+    val itemId: String? = null,
+    val hasPrevious: Boolean = false,
+    val hasNext: Boolean = false,
     /** Frames are advancing right now. */
     val isPlaying: Boolean = false,
     /** Playing, or about to once loading ends. Decides between the play and pause icon. */
@@ -39,6 +43,9 @@ internal fun Player.toPlaybackState(): PlaybackState {
             playbackState == Player.STATE_ENDED -> PlaybackStatus.Ended
             else -> PlaybackStatus.Idle
         },
+        itemId = currentMediaItem?.mediaId,
+        hasPrevious = hasPreviousMediaItem(),
+        hasNext = hasNextMediaItem(),
         isPlaying = isPlaying,
         playRequested = !Util.shouldShowPlayButton(this),
         positionMs = currentPosition.coerceAtLeast(0),

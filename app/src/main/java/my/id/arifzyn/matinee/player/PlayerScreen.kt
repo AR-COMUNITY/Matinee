@@ -43,6 +43,8 @@ private const val FADE_MILLIS = 200
 data class PlayerActions(
     val onBack: () -> Unit = {},
     val onTogglePlay: () -> Unit = {},
+    val onPrevious: () -> Unit = {},
+    val onNext: () -> Unit = {},
     val onSkipBack: () -> Unit = {},
     val onSkipForward: () -> Unit = {},
     val onSeek: (Long) -> Unit = {},
@@ -137,6 +139,8 @@ private fun ControlsOverlay(
             fitMode = fitMode,
             actions = actions.copy(
                 onTogglePlay = counted(actions.onTogglePlay),
+                onPrevious = counted(actions.onPrevious),
+                onNext = counted(actions.onNext),
                 onSkipBack = counted(actions.onSkipBack),
                 onSkipForward = counted(actions.onSkipForward),
             ),

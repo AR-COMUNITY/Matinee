@@ -8,6 +8,62 @@
 
     <string name="library_empty_title">Belum ada video</string>
     <string name="library_empty_message">Video dari HP kamu akan tampil di sini.</string>
+    <string name="library_error_title">Video gagal dimuat</string>
+    <string name="library_error_message">Daftar video di HP kamu tidak bisa dibaca.</string>
+    <string name="library_loading">Memuat daftar video</string>
+    <string name="library_tab_recent">Terbaru</string>
+    <string name="library_tab_folders">Folder</string>
+    <string name="library_untitled">Video tanpa nama</string>
+    <string name="library_root_folder">Penyimpanan utama</string>
+    <plurals name="library_folder_count">
+        <item quantity="other">%1$d video</item>
+    </plurals>
+    <string name="library_video_meta">%1$s, %2$s</string>
+
+    <string name="library_search">Cari video</string>
+    <string name="library_search_placeholder">Cari nama video</string>
+    <string name="library_search_close">Tutup pencarian</string>
+    <string name="library_search_empty_title">Tidak ada hasil</string>
+    <string name="library_search_empty_message">Tidak ada video dengan nama \"%1$s\".</string>
+
+    <string name="library_sort">Urutkan</string>
+    <string name="library_sort_date">Tanggal</string>
+    <string name="library_sort_name">Nama</string>
+    <string name="library_sort_size">Ukuran</string>
+    <string name="library_sort_duration">Durasi</string>
+    <string name="library_sort_date_desc">Terbaru dulu</string>
+    <string name="library_sort_date_asc">Terlama dulu</string>
+    <string name="library_sort_name_desc">Z ke A</string>
+    <string name="library_sort_name_asc">A ke Z</string>
+    <string name="library_sort_size_desc">Terbesar dulu</string>
+    <string name="library_sort_size_asc">Terkecil dulu</string>
+    <string name="library_sort_duration_desc">Terpanjang dulu</string>
+    <string name="library_sort_duration_asc">Terpendek dulu</string>
+
+    <string name="library_access_title">Izinkan akses video</string>
+    <string name="library_access_message">Matinee perlu izin ini untuk menampilkan dan memutar video di HP kamu. Video tidak dikirim ke mana pun.</string>
+    <string name="library_access_action">Izinkan</string>
+    <string name="library_access_blocked_title">Akses video ditolak</string>
+    <string name="library_access_blocked_message">Buka pengaturan sistem, pilih Izin, lalu izinkan akses ke video.</string>
+    <string name="library_access_blocked_action">Buka pengaturan</string>
+    <string name="library_access_partial">Matinee hanya bisa melihat video yang kamu pilih.</string>
+    <string name="library_access_partial_action">Pilih lagi</string>
+
+    <string name="video_options">Opsi untuk %1$s</string>
+    <string name="video_play">Putar</string>
+    <string name="video_share">Bagikan</string>
+    <string name="video_details">Detail</string>
+    <string name="video_delete">Hapus</string>
+    <string name="video_delete_title">Hapus video ini?</string>
+    <string name="video_delete_message">%1$s akan dihapus permanen dari HP kamu.</string>
+    <string name="video_delete_failed">Video gagal dihapus</string>
+    <string name="video_details_name">Nama file</string>
+    <string name="video_details_folder">Folder</string>
+    <string name="video_details_size">Ukuran</string>
+    <string name="video_details_duration">Durasi</string>
+    <string name="video_details_resolution">Resolusi</string>
+    <string name="video_details_resolution_value">%1$d × %2$d</string>
+    <string name="video_details_date">Ditambahkan</string>
 
     <string name="online_empty_title">Belum ada link tersimpan</string>
     <string name="online_empty_message">Link video yang kamu simpan akan tampil di sini.</string>
@@ -15,12 +71,16 @@
     <string name="settings_app_version">Versi aplikasi</string>
 
     <string name="action_retry">Coba lagi</string>
+    <string name="action_cancel">Batal</string>
+    <string name="action_close">Tutup</string>
     <string name="action_back">Kembali</string>
 
     <string name="player_untitled">Video</string>
     <string name="player_play">Putar</string>
     <string name="player_pause">Jeda</string>
     <string name="player_replay">Putar ulang</string>
+    <string name="player_previous">Video sebelumnya</string>
+    <string name="player_next">Video berikutnya</string>
     <string name="player_skip_back">Mundur 10 detik</string>
     <string name="player_skip_forward">Maju 10 detik</string>
     <string name="player_skip_back_label" translatable="false">-10</string>

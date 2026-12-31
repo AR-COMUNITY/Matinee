@@ -1,6 +1,7 @@
 package my.id.arifzyn.matinee.player
 
 import android.net.Uri
+import android.os.Bundle
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -19,9 +20,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import my.id.arifzyn.matinee.core.network.NetworkMonitor
 import my.id.arifzyn.matinee.core.playback.PlayableItem
+import my.id.arifzyn.matinee.core.playback.PlayQueue
 import my.id.arifzyn.matinee.core.playback.PlaybackConnection
 import my.id.arifzyn.matinee.core.playback.PlaybackError
 import my.id.arifzyn.matinee.core.playback.PlaybackState
+import my.id.arifzyn.matinee.core.playback.toBundle
+import my.id.arifzyn.matinee.core.playback.toPlayableItem
 
 data class PlayerUiState(
     val title: String = "",
@@ -33,65 +37,79 @@ class PlayerViewModel @Inject constructor(
     private val savedState: SavedStateHandle,
     private val connection: PlaybackConnection,
     private val externalVideos: ExternalVideoResolver,
+    private val playQueue: PlayQueue,
     private val network: NetworkMonitor,
 ) : ViewModel() {
 
-    private val item = MutableStateFlow<PlayableItem?>(null)
+    private var queue: List<PlayableItem> = emptyList()
+    private val current = MutableStateFlow<PlayableItem?>(null)
     private var resolving: Job? = null
     private var stopped = false
 
     /** True once a video was requested, so a recreated activity does not ask again. */
-    val isOpen: Boolean get() = item.value != null || resolving?.isActive == true
+    val isOpen: Boolean get() = current.value != null || resolving?.isActive == true
 
     val player: StateFlow<Player?> = connection.player
 
-    val uiState: StateFlow<PlayerUiState> = combine(item, connection.state) { item, playback ->
+    val uiState: StateFlow<PlayerUiState> = combine(current, connection.state) { item, playback ->
         PlayerUiState(title = item?.title.orEmpty(), playback = playback)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, PlayerUiState())
 
     init {
+        followQueue()
         resumeWhenConnectionReturns()
     }
 
     fun openExternal(uri: Uri) {
         resolving?.cancel()
-        resolving = viewModelScope.launch { open(externalVideos.resolve(uri)) }
+        resolving = viewModelScope.launch { load(externalVideos.resolve(uri), queue = null) }
     }
 
-    fun open(newItem: PlayableItem) {
-        item.value = newItem
-        // A saved position means the system closed the app, so come back to the same spot, paused.
-        val restored = savedState.remove<Long>(KEY_POSITION)
+    /** Plays [item], together with the list it was picked from when there is one. */
+    fun open(item: PlayableItem) = load(item, queue = playQueue.items)
+
+    private fun load(requested: PlayableItem, queue: List<PlayableItem>?) {
+        // A saved spot means the system closed the app, so come back to the same place, paused.
+        val restored = takeSavedSpot()
+        val item = restored?.item ?: requested
+        this.queue = queue?.takeIf { items -> items.any { it.id == item.id } } ?: listOf(item)
+        current.value = item
         connection.open(
-            item = newItem,
-            positionMs = restored ?: newItem.startPositionMs,
+            item = item,
+            queue = this.queue,
+            positionMs = restored?.positionMs ?: item.startPositionMs,
             playWhenReady = restored == null && !stopped,
         )
     }
 
-    /** Forgets the restored position, because a different video was asked for. */
+    /** Forgets the restored spot, because a different video was asked for. */
     fun onNewRequest() {
-        savedState.remove<Long>(KEY_POSITION)
+        takeSavedSpot()
     }
 
     fun onStart() {
         stopped = false
-        val current = item.value ?: return
-        val position = savedState.remove<Long>(KEY_POSITION)
+        val item = current.value ?: return
+        val saved = takeSavedSpot()
         // Another player screen, or the system, may have replaced what was loaded.
-        if (!connection.isCurrent(current)) {
-            connection.open(current, position ?: current.startPositionMs, playWhenReady = false)
+        if (!connection.isCurrent(item)) {
+            connection.open(item, queue, saved?.positionMs ?: item.startPositionMs, playWhenReady = false)
         }
     }
 
     fun onStop() {
         stopped = true
-        val current = item.value ?: return
-        if (connection.isCurrent(current)) {
+        val item = current.value ?: return
+        if (connection.isCurrent(item)) {
+            savedState[KEY_ITEM] = item.toBundle()
             savedState[KEY_POSITION] = connection.state.value.positionMs
             connection.pause()
         }
     }
+
+    fun previous() = connection.previous()
+
+    fun next() = connection.next()
 
     fun togglePlay() = connection.togglePlay()
 
@@ -102,13 +120,28 @@ class PlayerViewModel @Inject constructor(
     fun seekTo(positionMs: Long) = connection.seekTo(positionMs)
 
     fun retry() {
-        val current = item.value ?: return
-        if (connection.isCurrent(current)) connection.retry() else connection.open(current)
+        val item = current.value ?: return
+        if (connection.isCurrent(item)) connection.retry() else connection.open(item, queue)
     }
 
     override fun onCleared() {
-        item.value?.let { if (connection.isCurrent(it)) connection.stop() }
+        current.value?.let { if (connection.isCurrent(it)) connection.stop() }
         connection.release()
+    }
+
+    /** The player moves through the queue by itself, so the title follows it. */
+    private fun followQueue() {
+        viewModelScope.launch {
+            connection.state.map { it.itemId }.distinctUntilChanged().collect { id ->
+                queue.find { it.id == id }?.let { current.value = it }
+            }
+        }
+    }
+
+    private fun takeSavedSpot(): Spot? {
+        val item = savedState.remove<Bundle>(KEY_ITEM)?.toPlayableItem()
+        val position = savedState.remove<Long>(KEY_POSITION)
+        return if (item != null && position != null) Spot(item, position) else null
     }
 
     private fun resumeWhenConnectionReturns() {
@@ -126,7 +159,10 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    private class Spot(val item: PlayableItem, val positionMs: Long)
+
     private companion object {
+        const val KEY_ITEM = "item"
         const val KEY_POSITION = "position"
     }
 }

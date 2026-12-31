@@ -43,12 +43,18 @@ class PlaybackConnection @Inject constructor(@param:ApplicationContext private v
     private val _state = MutableStateFlow(PlaybackState())
     val state: StateFlow<PlaybackState> = _state.asStateFlow()
 
-    fun open(item: PlayableItem, positionMs: Long = item.startPositionMs, playWhenReady: Boolean = true) {
-        val request = Request(item, positionMs, playWhenReady)
+    /** Loads [queue] and starts with [item], which must be part of it. */
+    fun open(
+        item: PlayableItem,
+        queue: List<PlayableItem> = listOf(item),
+        positionMs: Long = item.startPositionMs,
+        playWhenReady: Boolean = true,
+    ) {
+        val request = Request(item, queue, positionMs, playWhenReady)
         val player = _player.value
         if (player == null) {
             pending = request
-            _state.value = PlaybackState(status = PlaybackStatus.Loading)
+            _state.value = PlaybackState(status = PlaybackStatus.Loading, itemId = item.id)
             connect()
         } else {
             player.load(request)
@@ -75,6 +81,14 @@ class PlaybackConnection @Inject constructor(@param:ApplicationContext private v
 
     fun skipForward() {
         _player.value?.seekForward()
+    }
+
+    fun previous() {
+        _player.value?.seekToPreviousMediaItem()
+    }
+
+    fun next() {
+        _player.value?.seekToNextMediaItem()
     }
 
     fun seekTo(positionMs: Long) {
@@ -146,7 +160,11 @@ class PlaybackConnection @Inject constructor(@param:ApplicationContext private v
     }
 
     private fun Player.load(request: Request) {
-        setMediaItem(request.item.toMediaItem(), request.positionMs)
+        setMediaItems(
+            request.queue.map(PlayableItem::toMediaItem),
+            request.queue.indexOfFirst { it.id == request.item.id }.coerceAtLeast(0),
+            request.positionMs,
+        )
         this.playWhenReady = request.playWhenReady
         prepare()
     }
@@ -182,6 +200,7 @@ class PlaybackConnection @Inject constructor(@param:ApplicationContext private v
 
     private data class Request(
         val item: PlayableItem,
+        val queue: List<PlayableItem>,
         val positionMs: Long,
         val playWhenReady: Boolean,
     )

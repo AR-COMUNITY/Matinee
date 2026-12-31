@@ -122,6 +122,20 @@ class PlaybackConnectionTest {
     }
 
     @Test
+    fun movesThroughTheQueue() {
+        val queue = (1..3).map { item(server.url("clip.mp4?n=$it"), SourceType.Mp4) }
+        connection.open(queue[1], queue, playWhenReady = false)
+        awaitState { it.status == PlaybackStatus.Ready && it.itemId == queue[1].id }
+        assertTrue(connection.state.value.hasPrevious && connection.state.value.hasNext)
+
+        connection.next()
+        awaitState { it.itemId == queue[2].id && !it.hasNext }
+        connection.previous()
+        connection.previous()
+        awaitState { it.itemId == queue[0].id && !it.hasPrevious }
+    }
+
+    @Test
     fun stopUnloadsTheVideo() {
         val item = item(server.url("clip.mp4"), SourceType.Mp4)
         connection.open(item)

@@ -39,6 +39,7 @@ fun MatineeTextField(
     state: TextFieldState,
     label: String,
     modifier: Modifier = Modifier,
+    showLabel: Boolean = true,
     placeholder: String = "",
     errorText: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
@@ -52,12 +53,14 @@ fun MatineeTextField(
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // The label is part of the field's own description, so TalkBack reads it once.
-        Text(
-            text = label,
-            style = typography.metadata,
-            color = colors.textSecondary,
-            modifier = Modifier.semantics { hideFromAccessibility() },
-        )
+        if (showLabel) {
+            Text(
+                text = label,
+                style = typography.metadata,
+                color = colors.textSecondary,
+                modifier = Modifier.semantics { hideFromAccessibility() },
+            )
+        }
         BasicTextField(
             state = state,
             modifier = Modifier

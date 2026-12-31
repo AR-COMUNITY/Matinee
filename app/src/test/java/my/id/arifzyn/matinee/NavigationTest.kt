@@ -25,7 +25,7 @@ class NavigationTest {
     @Test
     fun startsOnVideo() {
         tab(R.string.nav_video).assertIsSelected()
-        rule.onNodeWithText(text(R.string.library_empty_title)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.library_access_title)).assertIsDisplayed()
     }
 
     @Test
@@ -37,7 +37,7 @@ class NavigationTest {
         rule.onNodeWithText(BuildConfig.VERSION_NAME, substring = true).assertIsDisplayed()
 
         tab(R.string.nav_video).performClick()
-        rule.onNodeWithText(text(R.string.library_empty_title)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.library_access_title)).assertIsDisplayed()
     }
 
     @Test

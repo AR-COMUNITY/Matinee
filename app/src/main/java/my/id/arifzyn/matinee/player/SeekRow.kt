@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import my.id.arifzyn.matinee.R
+import my.id.arifzyn.matinee.core.format.formatTime
 import my.id.arifzyn.matinee.core.playback.PlaybackState
 import my.id.arifzyn.matinee.core.theme.Dimens
 import my.id.arifzyn.matinee.core.theme.MatineeTheme

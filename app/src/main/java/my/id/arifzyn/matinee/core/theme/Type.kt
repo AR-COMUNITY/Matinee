@@ -27,6 +27,8 @@ data class MatineeTypography(
     val rowTitle: TextStyle = archivo(15, 20, FontWeight.Medium),
     val metadata: TextStyle = archivo(13, 18, FontWeight.Normal),
     val navLabel: TextStyle = archivo(12, 16, FontWeight.Medium),
+    /** The duration on a thumbnail. */
+    val badge: TextStyle = archivo(11, 14, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum"),
     /** Tabular figures, so digits do not shift while the time changes. */
     val time: TextStyle = archivo(14, 20, FontWeight.Medium).copy(fontFeatureSettings = "tnum"),
 )

@@ -51,6 +51,8 @@ class PlayerActivity : ComponentActivity() {
                     actions = PlayerActions(
                         onBack = ::finish,
                         onTogglePlay = viewModel::togglePlay,
+                        onPrevious = viewModel::previous,
+                        onNext = viewModel::next,
                         onSkipBack = viewModel::skipBack,
                         onSkipForward = viewModel::skipForward,
                         onSeek = viewModel::seekTo,
